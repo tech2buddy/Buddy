@@ -683,11 +683,6 @@ async function loadStudentDocuments() {
     if (error) throw error;
     const files = (data || []).filter(file => file.name && !file.name.startsWith('.')).filter(file => /^[a-z_]+-[0-9a-f-]+\.(pdf|jpg|png)$/i.test(file.name));
     const currentApplicationFiles = files.filter(file => file.review?.application_id === activeApplication?.id);
-    const latestByType = new Map();
-    for (const file of currentApplicationFiles) {
-      const type = file.name.match(/^([a-z_]+)-/)?.[1];
-      if (documentLabels[type] && !latestByType.has(type)) latestByType.set(type, file.review?.review_status || 'status_unavailable');
-    }
     uploadedDocumentTypes = new Set(files
       .filter(file => file.review?.application_id === activeApplication?.id)
       .filter(file => ['pending', 'reviewing', 'accepted'].includes(file.review?.review_status))
@@ -696,15 +691,7 @@ async function loadStudentDocuments() {
     updateApplicationReviewButton();
     updateApplicationSubmitButton();
     renderApplicationJourney(activeApplication);
-    let uploadedCount = 0;
-    document.querySelectorAll('[data-document-status]').forEach(badge => {
-      const status = latestByType.get(badge.dataset.documentStatus) || 'missing';
-      const labels = { ...reviewStatusLabels, missing: 'Not uploaded', status_unavailable: 'Status unavailable' };
-      badge.textContent = labels[status] || 'Status unavailable';
-      badge.className = `doc-review-status is-${status}`;
-      if (uploadedDocumentTypes.has(badge.dataset.documentStatus)) uploadedCount++;
-    });
-    document.querySelector('#documents-progress-count').textContent = `${uploadedCount}/4`;
+    document.querySelector('#documents-progress-count').textContent = `${uploadedDocumentTypes.size}/4`;
     documentList.replaceChildren();
     if (!files.length) {
       documentList.append(Object.assign(document.createElement('p'), { className: 'document-list-empty', textContent: 'No documents uploaded yet.' }));

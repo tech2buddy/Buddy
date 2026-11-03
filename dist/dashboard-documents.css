@@ -8,7 +8,7 @@
 .documents-count strong{font-size:22px;line-height:1;color:var(--docs-ink);letter-spacing:-.06em}
 .documents-back{display:inline-flex;align-items:center;gap:5px;padding:7px 0;margin:0 0 15px;border:0;background:transparent;color:#68758b;font:700 10px Manrope,system-ui,sans-serif;cursor:pointer}
 .documents-back svg{width:14px;height:14px;transform:rotate(180deg)}.documents-back:hover{color:var(--docs-coral)}
-.documents-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(300px,.88fr);gap:16px;align-items:start}
+.documents-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.documents-layout>.documents-upload-card{width:100%;max-width:900px;margin-inline:auto}
 .documents-list-card,.documents-side-card{border:1px solid var(--docs-line);border-radius:24px;background:#fff;box-shadow:0 12px 35px #1a294508}
 .documents-list-card{padding:23px 25px}
 .documents-list-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:13px;border-bottom:1px solid var(--docs-line)}

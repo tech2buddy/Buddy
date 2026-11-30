@@ -26,10 +26,12 @@ function renderRoute({ focus = false, scroll = false } = {}) {
   activeSection = route.section;
   document.querySelector('.application-controls').hidden = activeSection !== 'application';
   document.querySelectorAll('[data-view]').forEach(panel => { panel.hidden = panel.dataset.view !== activeSection; });
+  const tabFor = ['prepare', 'application-progress'].includes(activeSection) ? 'application' : activeSection;
   document.querySelectorAll('[data-view-link]').forEach(link => {
-    if (link.dataset.viewLink === activeSection) link.setAttribute('aria-current', 'page');
+    if (link.dataset.viewLink === tabFor) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
+  moveNavGliders();
   document.querySelector('#current-section').textContent = sectionNames[activeSection];
   document.title = `${sectionNames[activeSection]} — Buddy Loans`;
   if (activeSection === 'application') renderStep(route.step);
@@ -44,6 +46,21 @@ function renderRoute({ focus = false, scroll = false } = {}) {
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
   }
 }
+
+// The active-tab highlight glides to whichever tab is current.
+function moveNavGliders() {
+  document.querySelectorAll('.side-nav, .mobile-nav').forEach(nav => {
+    const glider = nav.querySelector('.nav-glider');
+    const active = nav.querySelector('a[aria-current="page"]');
+    if (!glider) return;
+    if (!active || !active.offsetWidth) { glider.style.opacity = '0'; return; }
+    glider.style.opacity = '1';
+    glider.style.width = `${active.offsetWidth}px`;
+    glider.style.height = `${active.offsetHeight}px`;
+    glider.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+  });
+}
+window.addEventListener('resize', () => moveNavGliders(), { passive: true });
 
 function navigate(section, step = 1) {
   if (!sections.has(section)) return;
@@ -479,7 +496,16 @@ function renderRoad() {
   const snapshot = document.querySelector('.account-snapshot');
   if (snapshot) snapshot.hidden = !['disbursed', 'repaid'].includes(model.status);
   // Menu: "Apply" becomes "My loan" once the student has applied.
-  document.querySelectorAll('[data-view-link="application"] span').forEach(label => { label.textContent = model.phase === 'status' ? 'My loan' : 'Apply'; });
+  document.querySelectorAll('[data-view-link="application"] span:not(.nav-tile)').forEach(label => { label.textContent = model.phase === 'status' ? 'My loan' : 'Apply'; });
+  // Live progress ring and badge on the Apply / My loan tab.
+  const doneSteps = model.steps.filter(step => step.done).length;
+  const navProgress = model.phase === 'apply' ? doneSteps / 3 : model.repaid ? 1 : (model.stageIndex + 1) / 4;
+  document.querySelectorAll('[data-view-link="application"]').forEach(link => {
+    link.style.setProperty('--nav-progress', navProgress.toFixed(3));
+    link.classList.toggle('needs-action', model.needsAction);
+    const badge = link.querySelector('b');
+    if (badge) badge.textContent = model.needsAction ? '!' : model.phase === 'apply' ? (activeSession ? `${doneSteps}/3` : '') : model.repaid ? '✓' : 'Live';
+  });
 
   const body = document.querySelector('#application-journey-steps');
   if (body) {

@@ -1,0 +1,100 @@
+/* Quick apply: 3 short steps, then a live status. Designed to feel fast, not long. */
+
+/* Retire the old, conflicting progress indicators. */
+.application-intro .progress-track,.application-intro #step-index,.progress-timeline-card{display:none}
+
+/* ---------- Home: quick-start card ---------- */
+.quick-journey{position:relative;overflow:hidden;padding:24px 26px 22px;border:1px solid #ffe1d6;background:radial-gradient(120% 140% at 100% 0%,#fff1ea 0%,#fff 46%)}
+.quick-journey::after{content:'';position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(closest-side,#ff813b22,transparent);pointer-events:none}
+.quick-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.quick-journey .quick-time{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:#0a1426;color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.02em}
+.quick-time::before{content:'';width:6px;height:6px;border-radius:50%;background:#ff813b;box-shadow:0 0 0 3px #ff813b40}
+.quick-journey h2{margin:12px 0 6px;font-size:clamp(22px,2.6vw,30px);line-height:1.08;letter-spacing:-.06em}
+.quick-journey>p{max-width:560px;margin:0 0 18px;color:#66738a;font-size:11px;line-height:1.6}
+.quick-journey.is-action{border-color:#ffb7c3;background:radial-gradient(120% 140% at 100% 0%,#ffe6ea 0%,#fff 50%)}
+.quick-journey.is-action .section-kicker{color:#d8203f}
+.quick-body{display:grid;gap:16px}
+
+/* Three step chips joined by a short road */
+.quick-steps{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}
+.quick-step-node{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;width:100%;padding:11px 12px;border:1px solid #e7ebf2;border-radius:15px;background:#fff;text-align:left;font:inherit;color:inherit;transition:transform .2s,border-color .2s,box-shadow .2s}
+button.quick-step-node{cursor:pointer}
+button.quick-step-node:hover{transform:translateY(-2px);border-color:#ffc6b3;box-shadow:0 8px 18px #ff294814}
+.quick-step-dot{grid-row:span 2;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f1f3f7;color:#8e99ab;font-size:11px;font-weight:800}
+.quick-step-label{font-size:11.5px;font-weight:800;letter-spacing:-.02em;color:#0a1426}
+.quick-step-meta{font-size:9.5px;color:#8792a5}
+.quick-step.is-done .quick-step-dot{background:var(--gradient);color:#fff;animation:quick-pop .4s cubic-bezier(.2,1.4,.4,1) both}
+.quick-step.is-done .quick-step-meta{color:#3f4d64;font-weight:700}
+.quick-step.is-current .quick-step-node{border-color:#ffb79f;box-shadow:0 0 0 3px #ff29480f}
+.quick-step.is-current .quick-step-dot{background:#0a1426;color:#fff}
+.quick-step:not(.is-done):not(.is-current) .quick-step-label{color:#8792a5}
+.quick-step.is-viewing .quick-step-node{border-color:#ff2948;box-shadow:0 0 0 3px #ff294818}
+
+/* Four-stage status tracker (Buddy's side) */
+.quick-stages{--stage:0;position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:2px 0 0;padding:0}
+.quick-stages::before,.quick-stages::after{content:'';position:absolute;top:10px;left:12.5%;height:3px;border-radius:3px}
+.quick-stages::before{right:12.5%;background:#e6e9f0}
+.quick-stages::after{width:calc(75% * min(var(--stage), 3) / 3);background:linear-gradient(90deg,#ff813b,#ff2948);transition:width .7s cubic-bezier(.2,.9,.2,1)}
+.quick-stage{position:relative;z-index:1;display:grid;justify-items:center;gap:7px}
+.quick-stage-dot{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#fff;border:2px solid #dfe3ea;color:#fff;font-size:10px;font-weight:800}
+.quick-stage.is-done .quick-stage-dot{border:0;background:var(--gradient)}
+.quick-stage.is-current .quick-stage-dot{border:0;background:#0a1426;box-shadow:0 0 0 5px #0a14261a;animation:quick-breathe 2.4s ease-in-out infinite}
+.quick-stage.is-action .quick-stage-dot{background:#ff2948;box-shadow:0 0 0 5px #ff294826}
+.quick-stage.is-skipped{opacity:.35}
+.quick-stage-label{font-size:9.5px;font-weight:700;color:#8792a5}
+.quick-stage.is-done .quick-stage-label,.quick-stage.is-current .quick-stage-label{color:#0a1426}
+.quick-stage.is-action .quick-stage-label{color:#d8203f;font-weight:800}
+
+/* Actions */
+.quick-cta{justify-self:start;display:inline-flex;align-items:center;gap:12px;min-height:50px;padding:0 24px;border:0;border-radius:999px;background:var(--gradient);color:#fff;font:800 12px Manrope,system-ui,sans-serif;box-shadow:0 14px 28px #ff29483d;transition:transform .2s,box-shadow .2s}
+.quick-cta:hover{transform:translateY(-2px);box-shadow:0 18px 34px #ff294852}
+.quick-cta svg{width:15px;height:15px;transition:transform .2s}
+.quick-cta:hover svg{transform:translate(2px,-2px)}
+.quick-secondary{justify-self:start;min-height:40px;padding:0 16px;border:1px solid #e3e7ef;border-radius:999px;background:#fff;font:800 10.5px Manrope,system-ui,sans-serif;color:#0a1426}
+.quick-reassure{margin:-4px 0 0;color:#8792a5;font-size:9.5px}
+
+/* ---------- Working screens: slim step bar ---------- */
+.road-strip{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;margin:0 0 18px;padding:10px 12px 10px 16px;border:1px solid #e8ecf2;border-radius:16px;background:#ffffffe6;box-shadow:0 6px 18px #12203908}
+.quick-bar-caption{display:grid;gap:2px;white-space:nowrap}
+.quick-bar-caption strong{font-size:11px;letter-spacing:-.02em;color:#0a1426}
+.quick-bar-time{font-size:9px;font-weight:700;color:#d8203f}
+.road-strip .quick-steps{gap:6px}
+.road-strip .quick-step-node{padding:7px 9px;border-radius:12px;column-gap:8px}
+.road-strip .quick-step-dot{width:24px;height:24px;font-size:10px}
+.road-strip .quick-step-meta{display:none}
+.road-strip .quick-step-label{grid-row:span 2}
+.road-strip.is-status{grid-template-columns:minmax(0,220px) minmax(0,1fr)}
+.road-strip.is-status .quick-bar-caption{white-space:normal}
+
+/* Shorter headings so the task itself is visible straight away */
+#application .page-intro{margin-bottom:16px}
+#application .page-intro h1,#prepare .documents-heading h1{font-size:clamp(28px,3.2vw,38px);margin:10px 0 6px;line-height:1.05}
+#application .page-intro p,#prepare .documents-heading p{font-size:11px;margin:0}
+#prepare .documents-heading h1 br{display:none}
+#prepare .documents-heading h1 em::before{content:' '}
+
+/* Quicker, lighter screen changes */
+.view{animation-duration:.3s}
+
+/* Mobile: three-item menu, full-width actions */
+@media(max-width:900px){.mobile-nav{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){
+  .quick-journey{padding:18px 15px 16px}
+  .quick-journey h2{font-size:21px}
+  .quick-steps{gap:6px}
+  .quick-step-node{grid-template-columns:1fr;justify-items:center;text-align:center;row-gap:4px;padding:10px 6px}
+  .quick-step-dot{grid-row:auto}
+  .quick-step-label{font-size:10.5px}
+  .quick-cta{justify-self:stretch;justify-content:space-between}
+  .road-strip,.road-strip.is-status{grid-template-columns:1fr;gap:9px;padding:10px}
+  .road-strip .quick-step-node{grid-template-columns:auto 1fr;justify-items:start;padding:6px}
+  .road-strip .quick-step-label{font-size:9.5px}
+  #application .page-intro h1,#prepare .documents-heading h1{font-size:26px}
+}
+@keyframes quick-pop{from{transform:scale(.4)}to{transform:scale(1)}}
+@keyframes quick-breathe{0%,100%{box-shadow:0 0 0 5px #0a14261a}50%{box-shadow:0 0 0 9px #0a142608}}
+@media(prefers-reduced-motion:reduce){.quick-step.is-done .quick-step-dot,.quick-stage.is-current .quick-stage-dot{animation:none}.quick-stages::after{transition:none}}
+#application-progress .page-intro{margin-bottom:16px}
+#application-progress .page-intro h1{font-size:clamp(28px,3.2vw,38px);margin:10px 0 6px;line-height:1.05}
+#application-progress .page-intro p{font-size:11px;margin:0}
+@media(max-width:640px){#application-progress .page-intro h1{font-size:26px}}

@@ -1,5 +1,5 @@
 const sections = new Set(['overview', 'application', 'prepare', 'activity', 'application-progress']);
-const sectionNames = { overview: 'Home', application: 'Application', prepare: 'Documents', activity: 'Activity', 'application-progress': 'Application progress' };
+const sectionNames = { overview: 'Home', application: 'Application', prepare: 'Documents', activity: 'Activity', 'application-progress': 'My loan' };
 const amountStorageKey = 'buddy.application.amount';
 let activeSection = 'overview';
 let activeStep = 1;
@@ -33,6 +33,7 @@ function renderRoute({ focus = false, scroll = false } = {}) {
   document.querySelector('#current-section').textContent = sectionNames[activeSection];
   document.title = `${sectionNames[activeSection]} — Buddy Loans`;
   if (activeSection === 'application') renderStep(route.step);
+  renderRoad();
   if (activeSection === 'application' && route.step === 3 && activeSession) loadStudentDocuments();
   if (activeSection === 'prepare' && activeSession) loadStudentDocuments();
   if (['overview', 'activity', 'application-progress'].includes(activeSection) && activeSession) loadAccountWorkspace();
@@ -245,11 +246,8 @@ function renderApplicationJourney(application = activeApplication) {
   const title = document.querySelector('#overview-apply-title');
   const description = document.querySelector('#journey-description');
   const statusPill = document.querySelector('#journey-status');
-  const button = document.querySelector('#overview-application-button');
-  const note = document.querySelector('#overview-application-cta-note');
-  const meter = document.querySelector('.journey-meter');
   const confirmation = document.querySelector('#application-submitted-confirmation');
-  if (!list || !button) return;
+  if (!list) return;
 
   const profileFields = ['first_name', 'last_name', 'hometown', 'home_address', 'phone', 'personal_email', 'next_of_kin_name', 'next_of_kin_phone', 'referral_source'];
   const profileReady = Boolean(activeProfile?.profile_consent_at && profileFields.every(key => String(activeProfile[key] || '').trim()));
@@ -336,13 +334,7 @@ function renderApplicationJourney(application = activeApplication) {
   title.textContent = titleText;
   description.textContent = descriptionText;
   statusPill.textContent = statusText;
-  note.textContent = actionNote;
-  button.dataset.journeyAction = action;
-  button.firstChild.textContent = `${actionText} `;
-  const completeCount = rows.filter(row => row.done).length;
-  const progressValue = sent ? (['disbursed', 'repaid', 'declined', 'cancelled'].includes(status) ? 5 : 4) : completeCount;
-  meter.setAttribute('aria-valuenow', String(progressValue));
-  document.querySelector('#journey-meter-fill').style.width = `${progressValue * 20}%`;
+  journeyCopy = { titleText, descriptionText, statusText, action, actionText, actionNote };
   statusPill.className = `journey-status${status === 'action_required' ? ' is-action' : sent && status !== 'action_required' ? ' is-live' : ''}`;
   if (confirmation) {
     const showConfirmation = ['submitted', 'under_review'].includes(status);
@@ -355,21 +347,195 @@ function renderApplicationJourney(application = activeApplication) {
       document.querySelector('#submission-confirmation-amount').textContent = `R${Number(application?.requested_amount || 0).toLocaleString('en-ZA')}`;
     }
   }
-  list.replaceChildren(...rows.map((row, index) => {
-    const item = document.createElement('li');
-    item.className = `journey-step${row.done ? ' is-complete' : ''}${row.current ? ' is-current' : ''}`;
-    const task = document.createElement('button');
-    task.type = 'button'; task.dataset.journeyAction = row.id;
-    task.setAttribute('aria-label', `${row.title}. ${row.done ? 'Complete' : row.current ? 'Current step' : 'Up next'}. ${row.detail}`);
-    const number = document.createElement('span'); number.className = 'journey-step-number'; number.textContent = row.done ? '✓' : String(index + 1).padStart(2, '0');
-    const copy = document.createElement('span'); copy.className = 'journey-step-copy';
-    const name = document.createElement('strong'); name.textContent = row.title;
-    const detail = document.createElement('small'); detail.textContent = row.detail;
-    const state = document.createElement('span'); state.className = 'journey-step-state'; state.textContent = row.done ? 'Complete' : row.current ? (row.id === 'decision' ? statusText : 'Next step') : 'Up next';
-    const arrow = document.createElement('span'); arrow.className = 'journey-step-arrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.textContent = '↗';
-    copy.append(name, detail); task.append(number, copy, state, arrow); item.append(task); return item;
-  }));
+  renderRoad();
 }
+// ---------------------------------------------------------------------------
+// Quick apply: the student only ever sees 3 short steps (about 5 minutes).
+// Everything after submitting is Buddy's side, shown as one live status that
+// asks for action only when the student needs to do something.
+// ---------------------------------------------------------------------------
+let journeyCopy = null;
+const JOURNEY_PROFILE_FIELDS = ['first_name', 'last_name', 'hometown', 'home_address', 'phone', 'personal_email', 'next_of_kin_name', 'next_of_kin_phone', 'referral_source'];
+const APPLY_STEPS = [
+  { id: 'amount', label: 'Amount', action: 'amount' },
+  { id: 'documents', label: 'Documents', action: 'documents' },
+  { id: 'submit', label: 'Submit', action: 'review' }
+];
+const STATUS_STAGES = ['Received', 'Review', 'Offer', 'Funds'];
+
+function journeyModel() {
+  const app = activeApplication;
+  const status = app?.status || '';
+  const profileReady = Boolean(activeProfile?.profile_consent_at && JOURNEY_PROFILE_FIELDS.every(key => String(activeProfile[key] || '').trim()));
+  const docsCount = requiredDocumentTypes.filter(type => uploadedDocumentTypes.has(type)).length;
+  const phase = ['submitted', 'under_review', 'action_required', 'approved', 'declined', 'disbursed', 'repaid', 'cancelled'].includes(status) ? 'status' : 'apply';
+  const stage = activeOffer ? offerStage(activeOffer) : null;
+  const stepDone = [Boolean(app), Boolean(app && docsCount === 4), false];
+  let current = stepDone.findIndex(done => !done);
+  let minutes = 0;
+  if (!activeSession) minutes += 2;
+  else if (!profileReady) minutes += 1;
+  if (!stepDone[0]) minutes += 0.5;
+  if (!stepDone[1]) minutes += Math.max(0.75, (4 - docsCount) * 0.75);
+  minutes += 1;
+  const amount = app ? `R${Number(app.requested_amount).toLocaleString('en-ZA')}` : '';
+  const steps = APPLY_STEPS.map((step, index) => ({
+    ...step, done: stepDone[index],
+    meta: index === 0 ? (amount || 'R100 to R700') : index === 1 ? `${docsCount} of 4` : '1 min'
+  }));
+  let stageIndex = 0;
+  if (['under_review', 'action_required'].includes(status)) stageIndex = 1;
+  if (status === 'approved') stageIndex = stage === 'debit_order_approved' ? 3 : 2;
+  if (['disbursed', 'repaid'].includes(status)) stageIndex = 3;
+  const needsAction = status === 'action_required' || ['offered', 'needs_debit_order', 'awaiting_bank'].includes(stage);
+  return {
+    phase, steps, current, minutesLeft: Math.max(1, Math.round(minutes)), profileReady, status, stage, stageIndex, needsAction,
+    closed: ['declined', 'cancelled'].includes(status), repaid: status === 'repaid', docsCount, amount
+  };
+}
+
+function journeyMessage(model) {
+  if (model.phase === 'apply') {
+    if (!activeSession) return { kicker: 'APPLY IN 3 QUICK STEPS', title: 'Get up to R700 in about 5 minutes.', body: 'Sign in with your SPU email, choose an amount, add 4 documents and submit. You’ll see every cost before you commit.', cta: 'Sign in to start', action: 'profile' };
+    if (!model.profileReady) return { kicker: 'BEFORE YOU START', title: 'Finish your profile.', body: 'A few contact details, once. It takes about a minute and then you’re straight into your application.', cta: 'Finish profile', action: 'profile' };
+    if (model.current === 0) return { kicker: 'STEP 1 OF 3', title: 'How much do you need?', body: 'Pick anything from R100 to R700. You’ll see the full cost before you commit to anything.', cta: 'Choose amount', action: 'amount' };
+    if (model.current === 1) {
+      const left = 4 - model.docsCount;
+      return model.docsCount === 0
+        ? { kicker: 'STEP 2 OF 3', title: 'Add your 4 documents.', body: 'Your ID, proof of registration, proof of residence and 3 months of bank statements. Clear phone photos are fine.', cta: 'Upload documents', action: 'documents' }
+        : { kicker: 'STEP 2 OF 3', title: `${left} document${left === 1 ? '' : 's'} to go.`, body: `${model.amount} is saved. Add the rest and you’re one tap away from submitting.`, cta: 'Continue uploading', action: 'documents' };
+    }
+    return { kicker: 'STEP 3 OF 3', title: 'Ready to submit.', body: 'Check your details and send your application. It takes about a minute.', cta: 'Check & submit', action: 'review' };
+  }
+  const mandate = activeOffer?.debit_mandate;
+  const byStage = {
+    offered: { title: 'Your offer is ready.', body: 'See what you receive, every cost and your repayment date. Accept it in one tap if it works for you.', cta: 'See my offer' },
+    needs_debit_order: { title: 'Last step: your debit order.', body: 'Add the account your repayment comes from and approve it with your bank. About 2 minutes.', cta: 'Set up debit order' },
+    awaiting_bank: { title: 'Approve in your banking app.', body: 'Your bank sent you an approval request. This page updates by itself once you approve.', cta: 'Open debit order' },
+    debit_order_approved: { title: 'Your money is on the way.', body: 'Your bank approved the debit order. Buddy is sending your funds to the same account.', cta: '' },
+    disbursed: { title: 'Your loan is active.', body: mandate ? `Your repayment of ${formatRandCents(mandate.amount_cents)} is collected automatically on ${formatLongDate(mandate.collection_date)}.` : 'Your funds were sent. Your repayment details are on your loan page.', cta: '' }
+  };
+  const base = { kicker: `YOUR APPLICATION${model.amount ? ` · ${model.amount}` : ''}`, action: 'application-progress' };
+  if (model.repaid) return { ...base, kicker: 'ALL DONE', title: 'Loan repaid. Well done.', body: 'This loan is closed. Whenever you need a little support again, applying takes about 5 minutes.', cta: 'Apply again', action: 'amount' };
+  if (model.status === 'declined') return { ...base, title: 'Not approved this time.', body: 'See Buddy’s note and what you can do next.', cta: 'View details' };
+  if (model.status === 'cancelled') return { ...base, title: 'This application is closed.', body: 'Your history stays here. You can apply again whenever you need to.', cta: 'Apply again', action: 'amount' };
+  if (model.status === 'action_required') return { ...base, kicker: 'ACTION NEEDED', title: 'One quick update needed.', body: 'Buddy asked for an updated document. It usually takes about a minute.', cta: 'Upload the update', action: 'documents' };
+  if (model.stage && byStage[model.stage]) return { ...base, ...byStage[model.stage] };
+  if (model.status === 'approved') return { ...base, title: 'You’re approved!', body: 'Buddy is preparing your written offer. It will appear right here.', cta: '' };
+  return { ...base, title: model.status === 'under_review' ? 'Buddy is reviewing.' : 'Your application is in.', body: 'Buddy is checking your documents and affordability. There’s nothing you need to do. We’ll update you right here.', cta: '' };
+}
+
+function viewingStep() {
+  if (activeSection === 'application') return activeStep === 3 ? 2 : 0;
+  if (activeSection === 'prepare') return 1;
+  return -1;
+}
+
+function stepChips(model, viewing = -1) {
+  const list = document.createElement('ol'); list.className = 'quick-steps';
+  model.steps.forEach((step, index) => {
+    const isCurrent = index === model.current && model.phase === 'apply';
+    const item = document.createElement('li');
+    item.className = `quick-step${step.done ? ' is-done' : ''}${isCurrent ? ' is-current' : ''}${index === viewing ? ' is-viewing' : ''}`;
+    const reachable = activeSession && (step.done || isCurrent);
+    const node = document.createElement(reachable ? 'button' : 'span');
+    if (reachable) { node.type = 'button'; node.dataset.journeyAction = step.action; }
+    node.className = 'quick-step-node';
+    node.setAttribute('aria-label', `Step ${index + 1}, ${step.label}: ${step.done ? 'done' : isCurrent ? 'next' : 'later'}`);
+    if (index === viewing) node.setAttribute('aria-current', 'step');
+    node.append(
+      Object.assign(document.createElement('span'), { className: 'quick-step-dot', textContent: step.done ? '✓' : String(index + 1) }),
+      Object.assign(document.createElement('span'), { className: 'quick-step-label', textContent: step.label }),
+      Object.assign(document.createElement('small'), { className: 'quick-step-meta', textContent: step.meta })
+    );
+    item.append(node); list.append(item);
+  });
+  return list;
+}
+
+function stageTracker(model) {
+  const list = document.createElement('ol'); list.className = 'quick-stages';
+  list.style.setProperty('--stage', String(model.repaid ? 4 : model.stageIndex));
+  STATUS_STAGES.forEach((name, index) => {
+    const done = model.repaid || index < model.stageIndex;
+    const current = !model.repaid && index === model.stageIndex;
+    const item = document.createElement('li');
+    item.className = `quick-stage${done ? ' is-done' : ''}${current ? ' is-current' : ''}${current && model.needsAction ? ' is-action' : ''}${model.closed && index > model.stageIndex ? ' is-skipped' : ''}`;
+    item.append(Object.assign(document.createElement('span'), { className: 'quick-stage-dot', textContent: done ? '✓' : '' }), Object.assign(document.createElement('span'), { className: 'quick-stage-label', textContent: name }));
+    list.append(item);
+  });
+  return list;
+}
+
+function renderRoad() {
+  const model = journeyModel();
+  const message = journeyMessage(model);
+
+  // Home greets the student and only shows the loan account once a loan exists.
+  const homeTitle = document.querySelector('#overview-title');
+  if (homeTitle) homeTitle.textContent = activeProfile?.first_name ? `Hi ${activeProfile.first_name}.` : 'Welcome to Buddy.';
+  const homeLead = homeTitle?.nextElementSibling;
+  if (homeLead) homeLead.textContent = model.phase === 'apply' ? 'Apply in about 5 minutes. Everything you need is right here.' : 'Your application and loan, all in one place.';
+  const snapshot = document.querySelector('.account-snapshot');
+  if (snapshot) snapshot.hidden = !['disbursed', 'repaid'].includes(model.status);
+  // Menu: "Apply" becomes "My loan" once the student has applied.
+  document.querySelectorAll('[data-view-link="application"] span').forEach(label => { label.textContent = model.phase === 'status' ? 'My loan' : 'Apply'; });
+
+  const body = document.querySelector('#application-journey-steps');
+  if (body) {
+    const card = body.closest('.quick-journey');
+    card?.classList.toggle('is-status', model.phase === 'status');
+    card?.classList.toggle('is-action', model.needsAction);
+    const kicker = document.querySelector('#quick-kicker');
+    if (kicker) kicker.textContent = message.kicker;
+    document.querySelector('#overview-apply-title').textContent = message.title;
+    document.querySelector('#journey-description').textContent = message.body;
+    const pill = document.querySelector('#journey-status');
+    if (pill) {
+      pill.className = 'journey-status quick-time';
+      pill.hidden = model.phase !== 'apply';
+      pill.textContent = `≈ ${model.minutesLeft} min left`;
+    }
+    const parts = [model.phase === 'apply' ? stepChips(model) : stageTracker(model)];
+    if (message.cta) {
+      const cta = document.createElement('button'); cta.type = 'button'; cta.className = 'quick-cta';
+      cta.dataset.journeyAction = message.action;
+      cta.append(document.createTextNode(`${message.cta} `)); cta.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#i-arrow"/></svg>');
+      parts.push(cta);
+    } else if (model.phase === 'status') {
+      const view = document.createElement('button'); view.type = 'button'; view.className = 'quick-secondary';
+      view.dataset.journeyAction = 'application-progress'; view.textContent = 'View details';
+      parts.push(view);
+    }
+    if (model.phase === 'apply') parts.push(Object.assign(document.createElement('p'), { className: 'quick-reassure', textContent: 'Your progress saves automatically. Nothing is final until you accept a written offer.' }));
+    body.replaceChildren(...parts);
+  }
+
+  // Slim bar on every working screen.
+  const viewing = viewingStep();
+  document.querySelectorAll('[data-road-strip]').forEach(strip => {
+    const onStatusPage = strip.closest('#application-progress');
+    const caption = document.createElement('div'); caption.className = 'quick-bar-caption';
+    if (onStatusPage) {
+      caption.append(Object.assign(document.createElement('strong'), { textContent: message.title }));
+      strip.replaceChildren(caption, stageTracker(model));
+      strip.classList.add('is-status');
+      return;
+    }
+    const at = viewing >= 0 ? viewing : Math.max(0, model.current);
+    caption.append(
+      Object.assign(document.createElement('strong'), { textContent: `Step ${at + 1} of 3 · ${model.steps[at].label}` }),
+      Object.assign(document.createElement('span'), { className: 'quick-bar-time', textContent: `≈ ${model.minutesLeft} min left` })
+    );
+    strip.replaceChildren(caption, stepChips(model, viewing));
+  });
+}
+document.addEventListener('click', event => {
+  const node = event.target.closest('.road-strip [data-journey-action], .quick-journey [data-journey-action]');
+  if (!node) return;
+  event.stopPropagation();
+  runJourneyAction(node.dataset.journeyAction);
+}, true);
 const DEBIT_BANKS = [['capitec', 'Capitec'], ['fnb', 'FNB'], ['absa', 'Absa'], ['standard_bank', 'Standard Bank'], ['nedbank', 'Nedbank'], ['tymebank', 'TymeBank'], ['african_bank', 'African Bank'], ['discovery_bank', 'Discovery Bank']];
 const formatRandCents = cents => `R${(Number(cents) / 100).toLocaleString('en-ZA')}`;
 const formatLongDate = value => { const date = new Date(`${value}T12:00:00`); return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' }).format(date) : value; };
@@ -388,6 +554,7 @@ function renderBuddyOffer(offer, error = null) {
   activeOffer = offer || null;
   card.replaceChildren();
   card.hidden = !offer && !error;
+  renderRoad();
   if (!offer && !error) return;
   if (error) {
     card.append(Object.assign(document.createElement('span'), { className: 'section-kicker', textContent: 'YOUR WRITTEN OFFER' }), Object.assign(document.createElement('h2'), { textContent: 'Offer details unavailable' }), Object.assign(document.createElement('p'), { className: 'buddy-offer-copy', textContent: 'We could not load the latest offer. Refresh Activity or contact Buddy for help.' }));
@@ -1118,6 +1285,12 @@ document.querySelector('#application-journey-steps')?.addEventListener('click', 
 document.querySelectorAll('[data-view-link]').forEach(link => link.addEventListener('click', event => {
   event.preventDefault();
   if (link.dataset.viewLink === 'application') {
+    if (activeSession) {
+      const model = journeyModel();
+      if (model.phase === 'status') { runJourneyAction(model.status === 'action_required' ? 'documents' : 'application-progress'); return; }
+      runJourneyAction(model.steps[Math.max(0, model.current)].action);
+      return;
+    }
     if (activeApplication?.status === 'action_required') {
       navigate('prepare');
       return;

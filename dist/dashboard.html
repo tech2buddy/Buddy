@@ -26,8 +26,8 @@
   <link rel="stylesheet" href="dashboard-progress.css?v=application-progress-1">
   <link rel="stylesheet" href="dashboard-mobile.css?v=profile-settings-1">
   <link rel="stylesheet" href="account-flow.css?v=profile-settings-3">
-  <link rel="stylesheet" href="dashboard-journey.css?v=nav-1">
-  <script src="dashboard.js?v=nav-1" defer></script>
+  <link rel="stylesheet" href="dashboard-journey.css?v=buddy-1">
+  <script src="dashboard.js?v=buddy-1" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=" defer crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="runtime-config.js" defer></script>
   <script src="account-auth.js?v=debicheck-1" defer></script>
@@ -60,7 +60,10 @@
         
         <a href="#activity" data-view-link="activity"><span class="nav-tile"><svg><use href="#i-activity"/></svg></span><span>Activity</span><b></b></a>
       </nav>
-      <div class="sidebar-bottom"><span class="sidebar-orbit" aria-hidden="true">✳</span><p>A little support.<br><strong>For the big picture.</strong></p><a href="index.html">← Back to the website</a></div>
+      <div class="sidebar-bottom"><div class="sidebar-buddy">
+        <button type="button" class="buddy-bubble" id="buddy-tip" data-journey-action="amount">Hi! I’m Buddy.</button>
+        <span class="buddy-mascot sidebar-mascot" aria-hidden="true"><svg viewBox="0 0 52 46" fill="none"><defs><linearGradient id="mascot-skin-side" x1="4" y1="4" x2="38" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb58b"/><stop offset=".45" stop-color="#ff813b"/><stop offset="1" stop-color="#ff2948"/></linearGradient></defs><g class="mascot-hand"><circle cx="44.5" cy="21" r="4.6" fill="url(#mascot-skin-side)"/><circle cx="43.3" cy="19.6" r="1.3" fill="#fff" opacity=".45"/></g><rect x="1" y="6" width="38" height="36" rx="13" fill="url(#mascot-skin-side)"/><path class="mascot-tuft" d="M17.6 8.2c-.6-3 2.4-4.8 4.7-3.4 1.4.9 1 2.7-.4 2.9" stroke="#e81f45" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="10" cy="13.5" rx="5.5" ry="3" fill="#fff" opacity=".3"/><g class="mascot-look"><g class="mascot-eyes"><ellipse cx="14" cy="22.5" rx="2.7" ry="3.3" fill="#091222"/><ellipse cx="26" cy="22.5" rx="2.7" ry="3.3" fill="#091222"/><circle cx="15" cy="21.2" r="1" fill="#fff"/><circle cx="27" cy="21.2" r="1" fill="#fff"/></g></g><ellipse cx="9" cy="28.5" rx="2.8" ry="1.7" fill="#ffd3d9" opacity=".6"/><ellipse cx="31" cy="28.5" rx="2.8" ry="1.7" fill="#ffd3d9" opacity=".6"/><path d="M16 28.6q4 4.2 8 0" stroke="#091222" stroke-width="2.1" stroke-linecap="round"/></svg></span>
+      </div><p>A little support.<br><strong>For the big picture.</strong></p><a href="index.html">← Back to the website</a></div>
     </aside>
 
     <div class="main-shell">

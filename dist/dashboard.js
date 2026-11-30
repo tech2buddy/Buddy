@@ -61,6 +61,25 @@ function moveNavGliders() {
   });
 }
 window.addEventListener('resize', () => moveNavGliders(), { passive: true });
+(() => {
+  const mascot = document.querySelector('.sidebar-mascot');
+  const look = mascot?.querySelector('.mascot-look');
+  if (!mascot || !look || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let frame = 0, px = 0, py = 0;
+  window.addEventListener('pointermove', event => {
+    px = event.clientX; py = event.clientY;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const box = mascot.getBoundingClientRect();
+      if (!box.width) return;
+      const dx = px - (box.left + box.width / 2), dy = py - (box.top + box.height / 2);
+      const distance = Math.hypot(dx, dy) || 1;
+      const reach = Math.min(1, distance / 260);
+      look.style.transform = `translate(${(dx / distance * 1.6 * reach).toFixed(2)}px, ${(dy / distance * 1.3 * reach).toFixed(2)}px)`;
+    });
+  }, { passive: true });
+})();
 
 function navigate(section, step = 1) {
   if (!sections.has(section)) return;
@@ -537,6 +556,29 @@ function renderRoad() {
     body.replaceChildren(...parts);
   }
 
+  // Buddy's speech bubble: a short, live tip that takes the student straight there.
+  const tip = document.querySelector('#buddy-tip');
+  if (tip) {
+    const doneSteps = model.steps.filter(step => step.done).length;
+    let text = 'Hi! I’m Buddy.'; let action = 'profile';
+    if (!activeSession) { text = 'Hi! I’m Buddy. Let’s get you started.'; action = 'profile'; }
+    else if (model.phase === 'apply') {
+      const left = 4 - model.docsCount;
+      text = model.current === 0 ? 'How much do you need?' : model.current === 1 ? (left === 4 ? 'Time for your 4 documents!' : `${left} document${left === 1 ? '' : 's'} to go!`) : 'You’re ready to submit!';
+      action = model.steps[Math.max(0, model.current)].action;
+      if (doneSteps > 0) text += ` ≈ ${model.minutesLeft} min left.`;
+    } else {
+      action = message.action;
+      text = model.needsAction ? message.title : model.repaid ? 'Loan repaid. Nice work!' : model.stageIndex >= 3 ? 'Your money’s on its way!' : 'I’ll ping you here with updates.';
+    }
+    if (tip.textContent !== text) {
+      tip.textContent = text;
+      tip.classList.remove('is-new'); void tip.offsetWidth; tip.classList.add('is-new');
+    }
+    tip.dataset.journeyAction = action;
+    tip.classList.toggle('is-action', model.needsAction);
+  }
+
   // Slim bar on every working screen.
   const viewing = viewingStep();
   document.querySelectorAll('[data-road-strip]').forEach(strip => {
@@ -557,7 +599,7 @@ function renderRoad() {
   });
 }
 document.addEventListener('click', event => {
-  const node = event.target.closest('.road-strip [data-journey-action], .quick-journey [data-journey-action]');
+  const node = event.target.closest('.road-strip [data-journey-action], .quick-journey [data-journey-action], .sidebar-buddy [data-journey-action]');
   if (!node) return;
   event.stopPropagation();
   runJourneyAction(node.dataset.journeyAction);

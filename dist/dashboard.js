@@ -886,6 +886,10 @@ function updateDocumentWorkflowVisibility() {
   if (startGate) startGate.hidden = !signedIn || Boolean(activeApplication);
   if (lockedNotice) lockedNotice.hidden = !signedIn || !activeApplication || canPrepare;
   if (form) form.hidden = !signedIn || !canPrepare;
+  const board = document.querySelector('#doc-board');
+  if (board) board.hidden = !signedIn || !activeApplication;
+  document.querySelector('#documents-authenticated')?.classList.toggle('has-board', Boolean(signedIn && activeApplication));
+  if (board && !board.hidden) renderDocumentBoard();
   if (submitPanel) submitPanel.hidden = !signedIn || !canPrepare;
   const amountBack = document.querySelector('.documents-back');
   if (amountBack) amountBack.hidden = Boolean(activeApplication && !canPrepare);
@@ -994,6 +998,7 @@ async function loadStudentDocuments() {
     updateApplicationSubmitButton();
     renderApplicationJourney(activeApplication);
     document.querySelector('#documents-progress-count').textContent = `${uploadedDocumentTypes.size}/4`;
+    renderDocumentBoard(files);
     documentList.replaceChildren();
     if (!files.length) {
       documentList.append(Object.assign(document.createElement('p'), { className: 'document-list-empty', textContent: 'No documents uploaded yet.' }));
@@ -1042,9 +1047,184 @@ async function loadStudentDocuments() {
   } catch (error) {
     uploadedDocumentTypes = new Set();
     updateApplicationReviewButton();
+    renderDocumentBoard([]);
     const trackingNotReady = ['42P01', 'PGRST205'].includes(error?.code);
     documentList.replaceChildren(Object.assign(document.createElement('p'), { className: 'document-list-empty', textContent: trackingNotReady ? 'Document review tracking is not configured yet. Run the student document review status SQL migration, then refresh.' : 'We couldn’t load your document status. Check your connection and refresh.' }));
   }
+}
+// ---------------------------------------------------------------------------
+// Document board: one card per required document. Tap (or drop a file on) a
+// card to upload straight into that slot. Uses the same upload/download/remove
+// API and rules as before: PDF/JPG/PNG under 10 MB, consent required, files
+// attached to a submitted application can't be removed.
+// ---------------------------------------------------------------------------
+const DOC_SLOTS = [
+  { type: 'south_african_id', title: 'South African ID', hint: 'Smart ID card (both sides), green ID book or passport', icon: '#i-id' },
+  { type: 'proof_of_registration', title: 'Proof of registration', hint: 'Your current-year registration from SPU', icon: '#i-file' },
+  { type: 'proof_of_residence', title: 'Proof of residence', hint: 'Utility bill or official letter, under 3 months old', icon: '#i-home' },
+  { type: 'bank_statements', title: 'Bank statements', hint: 'Your latest 3 months, combined into one file', icon: '#i-bank' }
+];
+const boardInput = document.querySelector('#doc-slot-input');
+const boardConsent = document.querySelector('#board-consent');
+const boardStatus = document.querySelector('#doc-board-status');
+let boardFiles = [];
+let boardBusyType = null;
+let boardTarget = null;
+
+function boardCanPrepare() { return ['draft', 'action_required'].includes(activeApplication?.status); }
+function boardFileFor(type) {
+  return boardFiles.find(file => file.name.startsWith(`${type}-`) && (!file.review?.application_id || file.review.application_id === activeApplication?.id));
+}
+function boardCanRemove(file) {
+  return !file.review?.application_id || (file.review.application_id === activeApplication?.id && boardCanPrepare());
+}
+function boardButton(label, className, onClick) {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className, textContent: label });
+  button.addEventListener('click', onClick);
+  return button;
+}
+function boardIcon(href) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', href); svg.append(use);
+  svg.setAttribute('aria-hidden', 'true');
+  return svg;
+}
+
+function renderDocumentBoard(files) {
+  if (files) boardFiles = files;
+  const slots = document.querySelector('#doc-slots');
+  if (!slots) return;
+  const canPrepare = boardCanPrepare();
+  const count = requiredDocumentTypes.filter(type => uploadedDocumentTypes.has(type)).length;
+  const ring = document.querySelector('#doc-ring');
+  ring?.style.setProperty('--doc-progress', String(count / 4));
+  ring?.setAttribute('aria-label', `${count} of 4 documents added`);
+  document.querySelector('#doc-ring-count').textContent = `${count}/4`;
+  document.querySelector('#doc-board-title').textContent = !canPrepare ? 'Your documents' : count === 4 ? 'All 4 documents added' : count === 0 ? 'Add your 4 documents' : `${4 - count} to go`;
+  document.querySelector('#doc-board-sub').textContent = !canPrepare ? 'These are attached to your submitted application.'
+    : count === 4 ? 'Nice work. Next, review your details and submit.' : 'Tap a card to upload. Clear phone photos are fine.';
+  document.querySelector('#doc-board-consent').hidden = !canPrepare || count === 4;
+  document.querySelector('#doc-board').classList.toggle('is-complete', count === 4);
+
+  slots.replaceChildren(...DOC_SLOTS.map(slot => {
+    const file = boardFileFor(slot.type);
+    const status = file?.review?.review_status;
+    const state = boardBusyType === slot.type ? 'busy' : !file ? 'empty' : status === 'action_required' ? 'action' : status === 'accepted' ? 'accepted' : 'uploaded';
+    const card = document.createElement('article');
+    card.className = `doc-slot is-${state}`;
+    card.dataset.docType = slot.type;
+
+    const top = document.createElement('div'); top.className = 'doc-slot-top';
+    const tile = document.createElement('span'); tile.className = 'doc-slot-icon'; tile.append(boardIcon(state === 'uploaded' || state === 'accepted' ? '#i-check' : slot.icon));
+    const chip = Object.assign(document.createElement('span'), { className: 'doc-slot-chip', textContent: ({ empty: 'Needed', busy: 'Uploading', uploaded: 'Added', accepted: 'Accepted', action: 'Update needed' })[state] });
+    top.append(tile, chip);
+
+    const title = Object.assign(document.createElement('h3'), { textContent: slot.title });
+    const hint = Object.assign(document.createElement('p'), { className: 'doc-slot-hint', textContent: slot.hint });
+    card.append(top, title, hint);
+
+    if (file && state !== 'busy') {
+      const ext = (file.name.split('.').pop() || '').toUpperCase();
+      const size = Number(file.metadata?.size);
+      const date = file.created_at ? new Date(file.created_at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }) : '';
+      card.append(Object.assign(document.createElement('p'), { className: 'doc-slot-file', textContent: [ext, size ? `${(size / 1024 / 1024).toFixed(1)} MB` : '', date].filter(Boolean).join(' · ') }));
+    }
+    if (state === 'action' && file.review?.review_note) {
+      card.append(Object.assign(document.createElement('p'), { className: 'doc-slot-note', textContent: `Buddy says: ${file.review.review_note}` }));
+    }
+
+    const actions = document.createElement('div'); actions.className = 'doc-slot-actions';
+    if (state === 'busy') {
+      actions.append(Object.assign(document.createElement('span'), { className: 'doc-slot-progress', textContent: 'Uploading securely…' }));
+    } else if (state === 'empty') {
+      if (canPrepare) actions.append(boardButton('+ Add', 'doc-slot-add', () => boardPick(slot.type, null)));
+    } else {
+      if (state === 'action' && canPrepare) actions.append(boardButton('Upload new', 'doc-slot-add', () => boardPick(slot.type, file)));
+      actions.append(boardButton('Open', 'doc-slot-link', () => boardOpen(file, slot.type)));
+      if (canPrepare && state !== 'action') actions.append(boardButton('Replace', 'doc-slot-link', () => boardPick(slot.type, file)));
+      if (boardCanRemove(file) && canPrepare) actions.append(boardButton('Remove', 'doc-slot-link is-quiet', () => boardRemove(file, slot.title)));
+    }
+    card.append(actions);
+
+    if (canPrepare && state !== 'busy') {
+      card.addEventListener('dragover', event => { event.preventDefault(); card.classList.add('is-dragging'); });
+      card.addEventListener('dragleave', () => card.classList.remove('is-dragging'));
+      card.addEventListener('drop', event => {
+        event.preventDefault(); card.classList.remove('is-dragging');
+        const dropped = event.dataTransfer?.files?.[0];
+        if (dropped) boardUpload(slot.type, dropped, file && state !== 'empty' ? file : null);
+      });
+    }
+    return card;
+  }));
+}
+
+function boardNeedsConsent() {
+  if (boardConsent?.checked) return false;
+  const label = document.querySelector('#doc-board-consent');
+  label?.classList.remove('needs-consent'); void label?.offsetWidth; label?.classList.add('needs-consent');
+  boardConsent?.focus();
+  if (boardStatus) boardStatus.textContent = 'Tick the box above to confirm these are your documents, then try again.';
+  return true;
+}
+function boardPick(type, replacing) {
+  if (boardNeedsConsent()) return;
+  boardTarget = { type, replacing };
+  boardInput.value = '';
+  boardInput.click();
+}
+boardInput?.addEventListener('change', () => {
+  const file = boardInput.files?.[0];
+  if (file && boardTarget) boardUpload(boardTarget.type, file, boardTarget.replacing);
+});
+boardConsent?.addEventListener('change', () => {
+  document.querySelector('#doc-board-consent')?.classList.remove('needs-consent');
+  if (boardConsent.checked && boardStatus) boardStatus.textContent = '';
+});
+
+async function boardUpload(type, file, replacing) {
+  if (!activeSession || !boardCanPrepare()) return;
+  if (boardNeedsConsent()) return;
+  if (file.size > 10 * 1024 * 1024 || !['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)) {
+    boardStatus.textContent = 'Choose a PDF, JPG or PNG file under 10 MB.';
+    return;
+  }
+  const title = DOC_SLOTS.find(slot => slot.type === type)?.title || 'Document';
+  boardBusyType = type; boardStatus.textContent = ''; renderDocumentBoard();
+  try {
+    const { error } = await window.BuddyAuth.uploadDocument(type, file, activeApplication?.id || null);
+    if (error) throw error;
+    if (replacing && boardCanRemove(replacing)) {
+      await window.BuddyAuth.deleteDocument(`${activeSession.user.id}/${replacing.name}`).catch(() => null);
+    }
+    boardBusyType = null;
+    boardStatus.textContent = `${title} added securely.`;
+    await loadStudentDocuments();
+    await loadAccountWorkspace();
+  } catch (error) {
+    boardBusyType = null; renderDocumentBoard();
+    boardStatus.textContent = error?.message?.includes('10 MB') ? error.message
+      : ['42P01', 'PGRST205'].includes(error?.code) ? 'Document tracking isn’t set up yet, so the file wasn’t kept. Please contact Buddy.'
+        : 'We couldn’t upload that file. Check your connection and try again.';
+  }
+}
+async function boardOpen(file, type) {
+  try {
+    const result = await window.BuddyAuth.downloadDocument(`${activeSession.user.id}/${file.name}`);
+    if (result.error) throw result.error;
+    const url = URL.createObjectURL(result.data);
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `Buddy-Loans-${type}.${file.name.split('.').pop()}`; anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch { boardStatus.textContent = 'We couldn’t open that file. Refresh and try again.'; }
+}
+async function boardRemove(file, title) {
+  if (!window.confirm(`Remove your ${title.toLowerCase()}?`)) return;
+  try {
+    const result = await window.BuddyAuth.deleteDocument(`${activeSession.user.id}/${file.name}`);
+    if (result.error) throw result.error;
+    boardStatus.textContent = `${title} removed.`;
+    await loadStudentDocuments(); await loadAccountWorkspace();
+  } catch { boardStatus.textContent = 'We couldn’t remove that file. Please try again.'; }
 }
 const profileDialog = document.querySelector('#profile-settings-dialog');
 const profileOpenButton = document.querySelector('#profile-open-button');

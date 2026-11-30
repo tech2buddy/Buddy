@@ -72,3 +72,14 @@
   .mini-mark::after,.note-dot::after{display:none}
 }
 .hero-art .motion-toggle{z-index:3}
+
+/* Buddy mascot (replaces the "b." mark) */
+.mini-mark.buddy-mascot{display:block;flex:none;width:42px;height:42px;padding:0;line-height:0;letter-spacing:0;background:none;border-radius:13px;filter:drop-shadow(0 5px 10px #ff29482e);animation:mascot-bob 3.4s ease-in-out infinite}
+.buddy-mascot svg{display:block;width:100%;height:100%}
+.buddy-mascot::after{border-radius:13px}
+.mascot-eyes{transform-box:fill-box;transform-origin:center;animation:mascot-blink 4.6s ease-in-out 1.6s infinite}
+.mascot-tuft{transform-box:fill-box;transform-origin:0% 100%;animation:mascot-tuft 3.4s ease-in-out infinite}
+@keyframes mascot-bob{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(4deg) translateY(-2px)}}
+@keyframes mascot-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.12)}}
+@keyframes mascot-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+@media(max-width:760px){.mini-mark.buddy-mascot{width:32px;height:32px;padding:0;line-height:0;border-radius:10px}}

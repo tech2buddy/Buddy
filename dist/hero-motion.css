@@ -83,3 +83,14 @@
 @keyframes mascot-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.12)}}
 @keyframes mascot-tuft{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
 @media(max-width:760px){.mini-mark.buddy-mascot{width:32px;height:32px;padding:0;line-height:0;border-radius:10px}}
+
+/* Buddy spark: replaces the old ✳ stars */
+.buddy-spark{display:inline-block;width:1em;height:1em;vertical-align:-.14em;overflow:visible}
+.buddy-spark .spark-main,.buddy-spark .spark-mini{transform-box:fill-box;transform-origin:center}
+.buddy-spark .spark-main{animation:buddy-spark-twinkle 3.4s ease-in-out infinite}
+.buddy-spark .spark-mini{animation:buddy-spark-blink 3.4s ease-in-out .9s infinite}
+@keyframes buddy-spark-twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.84) rotate(14deg)}}
+@keyframes buddy-spark-blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.2;transform:scale(.45)}}
+@media(prefers-reduced-motion:reduce){.buddy-spark .spark-main,.buddy-spark .spark-mini{animation:none}}
+.label-spark{animation:none;font-size:20px;line-height:1}
+.faq-flower .buddy-spark{filter:drop-shadow(0 8px 16px #ff294833)}

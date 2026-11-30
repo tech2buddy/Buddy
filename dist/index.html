@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="style.css?v=buddy-dashboard-4">
   <link rel="stylesheet" href="mobile.css?v=buddy-dashboard-4">
   <link rel="stylesheet" href="product.css?v=buddy-dashboard-4">
-  <link rel="stylesheet" href="account.css?v=buddy-dashboard-4"><link rel="stylesheet" href="brand-motion.css?v=buddy-dashboard-4"><link rel="stylesheet" href="closing-mobile.css?v=buddy-dashboard-4"><link rel="stylesheet" href="account-flow.css?v=profile-onboarding-1"><script src="app.js?v=spu-auth-1" defer></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer crossorigin="anonymous" referrerpolicy="no-referrer"></script><script src="runtime-config.js" defer></script><script src="account-auth.js?v=account-activity-2" defer></script>
+  <link rel="stylesheet" href="account.css?v=buddy-dashboard-4"><link rel="stylesheet" href="brand-motion.css?v=buddy-dashboard-4"><link rel="stylesheet" href="closing-mobile.css?v=buddy-dashboard-4"><link rel="stylesheet" href="account-flow.css?v=profile-onboarding-1"><link rel="stylesheet" href="legal.css?v=launch-1"><link rel="stylesheet" href="closing-cta.css?v=cta-1"><link rel="stylesheet" href="hero-motion.css?v=motion-2"><script src="app.js?v=cta-1" defer></script><script src="hero-motion.js?v=motion-2" defer></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=" defer crossorigin="anonymous" referrerpolicy="no-referrer"></script><script src="runtime-config.js" defer></script><script src="account-auth.js?v=debicheck-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -43,26 +43,39 @@
         <p class="launch-note"><span></span> Student loans · Built around university life</p>
       </div>
       <div class="hero-art">
-        <div class="orbital orbital-one"></div><div class="orbital orbital-two"></div>
-        <svg class="ribbon-art" viewBox="0 0 640 650" fill="none" aria-hidden="true">
+        <span class="hero-glow" aria-hidden="true"></span>
+        <svg class="ribbon-art hero-orbits" viewBox="0 0 640 650" fill="none" aria-hidden="true">
           <defs>
-            <linearGradient id="ribbon" x1="160" y1="120" x2="520" y2="520" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb58b"/><stop offset=".25" stop-color="#ff813b"/><stop offset=".52" stop-color="#ff2948"/><stop offset=".82" stop-color="#eb153f"/><stop offset="1" stop-color="#811e49"/></linearGradient>
-            <linearGradient id="edge" x1="200" y1="130" x2="480" y2="550" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0df"/><stop offset=".36" stop-color="#ff9b78"/><stop offset="1" stop-color="#ff2948"/></linearGradient>
-            <linearGradient id="inner" x1="400" y1="240" x2="210" y2="520" gradientUnits="userSpaceOnUse"><stop stop-color="#ff755e"/><stop offset=".35" stop-color="#e51e43"/><stop offset="1" stop-color="#4c1932"/></linearGradient>
-            <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>
+            <radialGradient id="sat-glow"><stop stop-color="#ff5a3c" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient>
+            <linearGradient id="sat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb58b"/><stop offset="1" stop-color="#ff2948"/></linearGradient>
+            <path id="orbit-a-path" d="M30 330a300 112 0 1 0 600 0a300 112 0 1 0 -600 0"/>
+            <path id="orbit-b-path" d="M105 330a225 200 0 1 0 450 0a225 200 0 1 0 -450 0"/>
           </defs>
-          <ellipse cx="331" cy="573" rx="144" ry="20" fill="#152343" opacity=".12" filter="url(#shadow)"/>
-          <g class="ribbon-object">
+          <g transform="rotate(-22 330 330)"><use class="orbit-line" href="#orbit-a-path"/><circle r="16" fill="url(#sat-glow)"><animateMotion dur="13s" begin="1.2s" repeatCount="indefinite"><mpath href="#orbit-a-path"/></animateMotion></circle><circle r="6.5" fill="url(#sat)"><animateMotion dur="13s" begin="1.2s" repeatCount="indefinite"><mpath href="#orbit-a-path"/></animateMotion></circle></g>
+          <g transform="rotate(35 330 330)"><use class="orbit-line orbit-line-b" href="#orbit-b-path"/><circle r="4.5" fill="#fff" stroke="#ff813b" stroke-width="2"><animateMotion dur="19s" begin="1.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#orbit-b-path"/></animateMotion></circle></g>
+        </svg>
+        <span class="hero-shadow" aria-hidden="true"></span>
+        <div class="hero-ring" aria-hidden="true">
+          <svg class="ribbon-art" viewBox="0 0 640 650" fill="none">
+            <defs>
+              <linearGradient id="ribbon" x1="160" y1="120" x2="520" y2="520" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb58b"/><stop offset=".25" stop-color="#ff813b"/><stop offset=".52" stop-color="#ff2948"/><stop offset=".82" stop-color="#eb153f"/><stop offset="1" stop-color="#811e49"/></linearGradient>
+              <linearGradient id="edge" x1="200" y1="130" x2="480" y2="550" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0df"/><stop offset=".36" stop-color="#ff9b78"/><stop offset="1" stop-color="#ff2948"/></linearGradient>
+              <linearGradient id="inner" x1="400" y1="240" x2="210" y2="520" gradientUnits="userSpaceOnUse"><stop stop-color="#ff755e"/><stop offset=".35" stop-color="#e51e43"/><stop offset="1" stop-color="#4c1932"/></linearGradient>
+            </defs>
             <path d="M222 135C291 68 410 94 478 189C552 293 523 442 430 516C350 581 235 552 169 452C99 344 139 217 222 135Z" fill="url(#ribbon)"/>
             <path d="M222 135C291 68 410 94 478 189C552 293 523 442 430 516C350 581 235 552 169 452C99 344 139 217 222 135Z" stroke="url(#edge)" stroke-width="2"/>
             <path d="M261 222C309 179 375 193 410 249C452 315 436 392 382 434C332 473 270 450 237 394C201 331 217 264 261 222Z" fill="url(#inner)"/>
             <path d="M287 248C329 217 377 236 399 280C427 335 405 391 368 411C329 432 282 408 263 367C242 319 253 275 287 248Z" fill="#f1f2f7"/>
             <path d="M222 135C274 89 341 92 394 118" stroke="#ffd2b1" stroke-width="3" stroke-linecap="round" opacity=".7"/>
             <path d="M382 434C431 395 447 322 410 249" stroke="#ffb09b" stroke-width="2" opacity=".7"/>
-          </g>
-        </svg>
+          </svg>
+          <svg class="ribbon-art ring-sheen" viewBox="0 0 640 650" fill="none">
+            <defs><linearGradient id="sheen" x1="0" y1="0" x2="240" y2="110" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-320 -150;640 300;640 300" keyTimes="0;.5;1" dur="6.5s" begin="1.8s" repeatCount="indefinite"/></linearGradient></defs>
+            <path d="M222 135C291 68 410 94 478 189C552 293 523 442 430 516C350 581 235 552 169 452C99 344 139 217 222 135ZM261 222C309 179 375 193 410 249C452 315 436 392 382 434C332 473 270 450 237 394C201 331 217 264 261 222Z" fill="url(#sheen)" fill-rule="evenodd"/>
+          </svg>
+        </div>
         <div class="floating-label label-top"><span class="mini-mark">b.</span><div>Big plans.<br><strong>Meet your buddy.</strong></div><span class="label-spark">✳</span></div>
-        <div class="glass-note"><div class="note-top"><span class="note-icon">↗</span><span>For the in-between moments</span><span class="note-dot"></span></div><strong>Up to R700.<span> With Buddy.</span></strong><div class="note-track"><span></span><span></span><span></span><span></span></div></div>
+        <div class="glass-note"><div class="note-top"><span class="note-icon">↗</span><span>For the in-between moments</span><span class="note-dot"></span></div><strong>Up to R<span class="note-count" data-count-to="700" aria-hidden="true">700</span><span class="sr-only">700</span>.<span> With Buddy.</span></strong><div class="note-track"><span></span><span></span><span></span><span></span></div></div>
         <span class="art-caption">A LITTLE SUPPORT GOES A LONG WAY</span>
         <button class="motion-toggle" aria-label="Pause decorative motion" title="Pause decorative motion">Ⅱ</button>
       </div>
@@ -115,9 +128,30 @@
       </div>
     </section>
 
-    <section class="closing container reveal"><div class="closing-glow" aria-hidden="true"></div><span class="eyebrow">HERE'S TO WHAT COMES NEXT</span><h2>Big plans.<br>A little <span>Buddy.</span></h2><button class="button button-light" data-open>Meet Buddy <span aria-hidden="true">↗</span></button><span class="closing-star" aria-hidden="true">✳</span></section>
+    <section class="cta container reveal" aria-labelledby="cta-title">
+      <div class="cta-copy">
+        <span class="eyebrow cta-eyebrow"><i aria-hidden="true"></i>HERE'S TO WHAT COMES NEXT</span>
+        <h2 id="cta-title">Big plans.<br>A little <span>Buddy.</span></h2>
+        <p>Create your student account with your university email. You'll see every cost in a written quote before you agree to anything.</p>
+        <div class="cta-actions">
+          <button class="button cta-primary" type="button" data-account-open>Create student account <span aria-hidden="true">↗</span></button>
+          <button class="cta-secondary" type="button" data-open>Meet Buddy</button>
+        </div>
+      </div>
+      <div class="cta-card" aria-label="How applying works">
+        <div class="cta-card-top"><span class="eyebrow">HOW IT GOES</span><strong>Up to R700</strong></div>
+        <ol class="cta-steps">
+          <li><span>01</span><div><strong>Sign up</strong><small>With your SPU email</small></div></li>
+          <li><span>02</span><div><strong>Upload four documents</strong><small>Stored privately, only for your application</small></div></li>
+          <li><span>03</span><div><strong>Get your written quote</strong><small>Interest, fees and due date, itemised</small></div></li>
+          <li><span>04</span><div><strong>Decide</strong><small>Accept only if it works for you</small></div></li>
+        </ol>
+        <p class="cta-card-note">Subject to affordability and credit checks.</p>
+      </div>
+      <span class="cta-accent" aria-hidden="true"></span>
+    </section>
   </main>
-  <footer class="container footer"><a class="wordmark" href="#">buddy<span>loans</span><i aria-hidden="true"></i></a><p>A little support. A bigger tomorrow.</p><div class="footer-bottom"><span>© <span id="year">2026</span> Buddy Loans</span><span>Student support, made clear</span><a href="#main">Back to top ↑</a></div></footer>
+  <footer class="container footer"><a class="wordmark" href="#">buddy<span>loans</span><i aria-hidden="true"></i></a><p>A little support. A bigger tomorrow.</p><div class="footer-legal"><nav aria-label="Legal"><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a></nav><p>Buddy Loans is a registered credit provider, NCR number <mark class="legal-todo" data-legal-placeholder>To complete: NCRCP number</mark>. <mark class="legal-todo" data-legal-placeholder>To complete: legal entity name and company registration number</mark>. Complaints: <mark class="legal-todo" data-legal-placeholder>To complete: complaints email or phone</mark>.</p></div><div class="footer-bottom"><span>© <span id="year">2026</span> Buddy Loans</span><span>Student support, made clear</span><a href="#main">Back to top ↑</a></div></footer>
   <div class="mobile-dock" hidden><div><span class="dock-label">FOR STUDENT LIFE.</span><strong>Up to R700.</strong></div><button class="button button-dark" data-account-open>Student account <span aria-hidden="true">↗</span></button></div>
   <dialog id="intro-dialog" aria-labelledby="dialog-title"><div class="sheet-handle" aria-hidden="true"></div><button class="dialog-close" aria-label="Close introduction">×</button><div class="brand-motion" aria-hidden="true"><svg viewBox="0 0 340 110" fill="none"><defs><linearGradient id="buddy-motion-paint" x1="37" y1="18" x2="106" y2="87" gradientUnits="userSpaceOnUse"><stop stop-color="#ffbd91"/><stop offset=".35" stop-color="#ff813b"/><stop offset=".7" stop-color="#ff2948"/><stop offset="1" stop-color="#d81948"/></linearGradient><linearGradient id="buddy-motion-track" x1="16" y1="80" x2="184" y2="26" gradientUnits="userSpaceOnUse"><stop stop-color="#ff2948" stop-opacity="0"/><stop offset=".48" stop-color="#ff813b"/><stop offset="1" stop-color="#ff2948" stop-opacity=".15"/></linearGradient><radialGradient id="buddy-motion-halo"><stop stop-color="#ff813b" stop-opacity=".12"/><stop offset="1" stop-color="#ff2948" stop-opacity="0"/></radialGradient></defs><ellipse cx="86" cy="57" rx="92" ry="49" fill="url(#buddy-motion-halo)"/><g class="brand-orbit"><ellipse cx="96" cy="57" rx="82" ry="25" transform="rotate(-19 96 57)" stroke="url(#buddy-motion-track)" stroke-width=".8"/><ellipse cx="96" cy="57" rx="62" ry="36" transform="rotate(26 96 57)" stroke="#dfe3ed" stroke-width=".7"/></g><g class="brand-assembly"><ellipse cx="76" cy="94" rx="37" ry="3" fill="#091222" opacity=".045"/><g class="brand-loop"><circle cx="73" cy="61" r="21" stroke="url(#buddy-motion-paint)" stroke-width="17"/><path d="M67 40a21 21 0 0 1 23 10" stroke="#ffc4a2" stroke-width="1.8" stroke-linecap="round" opacity=".8"/></g><g class="brand-stem"><rect x="38" y="18" width="17" height="65" rx="8.5" fill="url(#buddy-motion-paint)"/><path d="M41 42V26a5 5 0 0 1 5-5" stroke="#ffe5cc" stroke-width="1.5" stroke-linecap="round" opacity=".7"/></g><g class="brand-dot"><circle cx="110" cy="78" r="7" fill="url(#buddy-motion-paint)"/><path d="M107 74a4 4 0 0 1 4-1" stroke="#ffcbac" stroke-width="1.2" stroke-linecap="round"/></g></g><g class="brand-satellite"><circle cx="172" cy="43" r="4" fill="#ff813b"/><circle cx="172" cy="43" r="7" stroke="#ff813b" stroke-opacity=".16"/></g><g class="brand-glint"><path d="M140 20v14M133 27h14M135 22l10 10M135 32l10-10" stroke="#ff2948" stroke-width="1.1" stroke-linecap="round"/></g></svg></div><span class="eyebrow">MEET YOUR BUDDY</span><h2 id="dialog-title">Student life.<br>A little less stress.</h2><p>Between lectures, transport and everyday essentials, student life has enough moving parts. Buddy helps make the small gaps between allowances easier to manage.</p><div class="intro-values"><span><i>01</i> Built around university students.</span><span><i>02</i> Clear costs before you commit.</span><span><i>03</i> Borrowing based on what you can afford.</span></div><p class="dialog-note">Create your student account or sign in to continue with your application.</p><button class="button button-dark" id="explore-dialog">Student account <span aria-hidden="true">↗</span></button></dialog>
   <dialog id="account-dialog" aria-labelledby="account-title">

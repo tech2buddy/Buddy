@@ -1,0 +1,28 @@
+/* Footer disclosures, legal pages and the 404 page. Uses tokens from foundation.css. */
+.footer-legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px 28px;border-top:1px solid var(--line);padding-block:20px;font-size:11px;color:var(--muted);line-height:1.7}
+.footer-legal nav{display:flex;flex-wrap:wrap;gap:6px 22px}
+.footer-legal nav a{font-weight:700;color:var(--navy);text-decoration:none}
+.footer-legal nav a:hover{color:#c71936}
+.footer-legal p{margin:0;max-width:560px;font-size:11px}
+.legal-todo{background:#ff29481a;color:#a3112a;border-radius:4px;padding:1px 5px;font-weight:700;font-size:.92em}
+
+.legal-page{padding-block:56px 80px;max-width:760px}
+.legal-page .eyebrow{color:var(--muted);font-size:9px}
+.legal-page h1{font-size:clamp(40px,5vw,60px);margin:22px 0 14px}
+.legal-page .legal-updated{color:var(--muted);font-size:12px;margin-bottom:34px}
+.legal-draft{border:1px solid #ffc2cb;background:#fff5f6;border-radius:16px;padding:18px 22px;margin-bottom:40px;font-size:13px}
+.legal-draft strong{display:block;margin-bottom:4px}
+.legal-draft p{margin:0;font-size:13px;color:var(--muted)}
+.legal-page section{border-top:1px solid var(--line);padding-top:26px;margin-top:26px}
+.legal-page h2{font-size:22px;letter-spacing:-.03em;margin-bottom:12px}
+.legal-page p,.legal-page li{font-size:14px;color:#3a4458;line-height:1.75}
+.legal-page ul{padding-left:20px;margin:0 0 12px}
+.legal-back{display:inline-flex;margin-top:46px;font-size:13px;font-weight:700;text-decoration:none}
+
+.not-found{min-height:calc(100vh - 104px);display:grid;align-content:center;justify-items:start;padding-block:60px}
+.not-found .eyebrow{color:var(--muted);font-size:9px}
+.not-found h1{margin:22px 0 16px}
+.not-found h1 span{background:var(--brand-gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
+.not-found p{color:var(--muted);font-size:15px;max-width:420px;margin-bottom:30px}
+
+@media(max-width:760px){.legal-page{padding-block:36px 60px}.footer-legal{font-size:10px}.footer-legal p{font-size:10px}.nav-simple{height:80px}}

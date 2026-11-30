@@ -1,0 +1,74 @@
+/* Home hero motion.
+   Performance rule: the ring artwork is drawn once and then only moved. Every continuous
+   animation here uses transform, translate, rotate, scale or opacity, which the GPU composites
+   without repainting. No filters, backdrop blur or blend modes on anything that moves.
+   hero-motion.js sets inline translate/rotate/transform for pointer parallax and scroll turn. */
+.hero-art{isolation:isolate}
+.hero-art .orbital{display:none}
+.hero-art .ribbon-art{transform:rotate(-18deg)}
+
+.hero-glow{position:absolute;inset:14% 8% 16%;z-index:-1;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,#ff5a3c2e,#ff294812 55%,transparent);will-change:transform,opacity;animation:glow-in 1.6s ease .2s both,glow-pulse 7s ease-in-out 1.8s infinite}
+
+.hero-orbits{z-index:0;will-change:transform;animation:fade-scale-in 1.6s cubic-bezier(.2,.9,.2,1) .3s both,orbit-spin 90s linear 1.9s infinite}
+.orbit-line{fill:none;stroke:#d7dbe4;stroke-width:1.3}
+.orbit-line-b{stroke:#e4e6ee}
+
+.hero-shadow{position:absolute;left:30%;width:44%;bottom:2.5%;height:7%;border-radius:50%;background:radial-gradient(closest-side,#15234326,transparent);pointer-events:none;will-change:transform,opacity;animation:fade-in 1.4s ease .4s both,shadow-drift 10s ease-in-out 1.6s infinite}
+
+.hero-ring{position:absolute;inset:0;z-index:1;pointer-events:none;will-change:transform;animation:ring-in 1.4s cubic-bezier(.2,.9,.2,1) .1s both}
+.hero-ring>.ribbon-art{will-change:transform}
+.hero-ring .ring-sheen{pointer-events:none}
+/* The drift runs on an inner layer so it never fights the entrance or the parallax. */
+.hero-ring{transform-origin:50% 52%}
+.hero-ring>svg:first-child,.hero-ring>.ring-sheen{animation:ring-drift 10s ease-in-out 1.6s infinite}
+
+/* Cards: solid enough not to need backdrop blur. Base tilt lives in `rotate`, the float in
+   `translate`, the entrance in `scale`, and the parallax in inline `transform`. */
+.hero-art .floating-label{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fffffff2;z-index:2;will-change:transform}
+.hero-art .glass-note{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(130deg,#fffffff5,#ffffffe0);z-index:2;will-change:transform}
+.hero-art .label-top{transform:none;rotate:-6deg;animation:card-in .9s cubic-bezier(.2,.9,.2,1) .75s both,float 6s ease-in-out 1.7s infinite}
+.hero-art .glass-note{transform:none;rotate:5deg;animation:card-in .9s cubic-bezier(.2,.9,.2,1) 1s both,float 7s ease-in-out 1.9s infinite reverse}
+.hero-art .art-caption{animation:fade-in 1.2s ease 1.3s both}
+
+.label-spark{display:inline-block;animation:spark-spin 9s linear infinite}
+.mini-mark{position:relative;overflow:hidden}
+.mini-mark::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#ffffff70 50%,transparent 70%);transform:translateX(-130%);animation:mark-shine 5s ease-in-out 2.2s infinite}
+.note-dot{position:relative;box-shadow:none}
+.note-dot::after{content:'';position:absolute;inset:0;border-radius:50%;background:var(--coral);animation:dot-pulse 2.4s ease-out 1.8s infinite}
+.glass-note strong .note-count{font-weight:inherit;color:inherit;font-variant-numeric:tabular-nums}
+
+/* Progress track fills step by step, holds, then resets. The last step stays open. */
+.hero-art .note-track span{position:relative;overflow:hidden;background:#e5e7ee}
+.hero-art .note-track span::after{content:'';position:absolute;inset:0;border-radius:inherit;transform:scaleX(0);transform-origin:left;animation:track-fill 5.5s cubic-bezier(.6,0,.2,1) infinite}
+.hero-art .note-track span:nth-child(1)::after{background:var(--coral);animation-delay:1.7s}
+.hero-art .note-track span:nth-child(2)::after{background:#ff7965;animation-delay:2.05s}
+.hero-art .note-track span:nth-child(3)::after{background:#ffb79a;animation-delay:2.4s}
+.hero-art .note-track span:nth-child(4)::after{display:none}
+
+@keyframes ring-in{from{opacity:0;scale:.82}to{opacity:1;scale:1}}
+@keyframes ring-drift{0%,100%{transform:rotate(-18deg) translate(0,0) scale(1)}33%{transform:rotate(-13deg) translate(8px,-18px) scale(1.025)}66%{transform:rotate(-21deg) translate(-8px,-6px) scale(.99)}}
+@keyframes shadow-drift{0%,100%{transform:scale(1);opacity:1}33%{transform:scale(.82);opacity:.7}66%{transform:scale(.95);opacity:.9}}
+@keyframes orbit-spin{to{rotate:360deg}}
+@keyframes fade-scale-in{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+@keyframes card-in{from{opacity:0;scale:.88}to{opacity:1;scale:1}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes glow-in{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+@keyframes glow-pulse{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes spark-spin{to{transform:rotate(360deg)}}
+@keyframes mark-shine{0%{transform:translateX(-130%)}35%,100%{transform:translateX(130%)}}
+@keyframes dot-pulse{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(3.2);opacity:0}}
+@keyframes track-fill{0%{transform:scaleX(0);opacity:1}14%,80%{transform:scaleX(1);opacity:1}92%{transform:scaleX(1);opacity:0}100%{transform:scaleX(0);opacity:0}}
+
+@media(max-width:760px){
+  .hero-art .glass-note{rotate:4deg}
+  .hero-shadow{left:28%;width:46%;bottom:0;height:9%}
+}
+
+/* Pause button, off-screen hero and reduced motion. */
+.motion-paused .hero-art,.motion-paused .hero-art *,.motion-paused .hero-art *::after,
+.art-out-of-view,.art-out-of-view *,.art-out-of-view *::after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+  .hero-art .note-track span::after{animation:none!important;transform:scaleX(1)}
+  .mini-mark::after,.note-dot::after{display:none}
+}
+.hero-art .motion-toggle{z-index:3}

@@ -19,17 +19,17 @@
   <link rel="stylesheet" href="dashboard-sections.css?v=buddy-dashboard-5">
   <link rel="stylesheet" href="dashboard-responsive.css?v=buddy-dashboard-5">
   <link rel="stylesheet" href="dashboard-account.css?v=application-redesign-2">
-  <link rel="stylesheet" href="dashboard-documents.css?v=final-review-inline-2">
+  <link rel="stylesheet" href="dashboard-documents.css?v=document-lifecycle-1">
   <link rel="stylesheet" href="dashboard-interactions.css?v=loan-journey-2">
   <link rel="stylesheet" href="dashboard-overview.css?v=application-journey-2">
-  <link rel="stylesheet" href="dashboard-activity-live.css?v=offer-mandate-flow-1">
+  <link rel="stylesheet" href="dashboard-activity-live.css?v=debicheck-1">
   <link rel="stylesheet" href="dashboard-progress.css?v=application-progress-1">
   <link rel="stylesheet" href="dashboard-mobile.css?v=profile-settings-1">
   <link rel="stylesheet" href="account-flow.css?v=profile-settings-3">
-  <script src="dashboard.js?v=activity-view-update-1" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="dashboard.js?v=debicheck-1" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha256-iBavBNmRXbuhiC1vhPC0AtxAJoBjpj2cZtJPUvNxwmM=" defer crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="runtime-config.js" defer></script>
-  <script src="account-auth.js?v=offer-mandate-flow-1" defer></script>
+  <script src="account-auth.js?v=debicheck-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#dashboard-main">Skip to dashboard</a>
@@ -119,7 +119,7 @@
           <div class="documents-layout">
             <aside class="documents-side-card documents-upload-card">
               <div class="documents-upload-header"><span class="documents-lock"><svg><use href="#i-shield"/></svg></span><div><span class="section-kicker">PRIVATE DOCUMENTS</span><h2>Your document space.</h2></div></div>
-              <p class="documents-upload-intro">Upload your documents once. They stay in your account, where you can open or remove them anytime.</p>
+              <p class="documents-upload-intro">Your documents stay private to your account. You can open them anytime and replace or remove them while your application is being prepared or needs an update.</p>
               <div id="documents-signin-gate" class="documents-gate"><div class="documents-status"><i></i><span><strong>Sign in to continue</strong><small>Your uploads are private to your account.</small></span></div><button type="button" class="documents-apply-link" id="documents-signin-button">Sign in to your account <svg><use href="#i-arrow"/></svg></button></div>
               <div id="documents-authenticated" hidden>
                 <div id="documents-start-gate" class="documents-gate" hidden><div class="documents-status"><i></i><span><strong>Start with your amount</strong><small>Your application and documents stay connected in one account.</small></span></div><button type="button" class="documents-apply-link" data-go="application" data-step-go="2">Choose an amount <svg><use href="#i-arrow"/></svg></button></div>
@@ -128,7 +128,7 @@
                   <div class="document-field"><label for="document-type">What are you uploading?</label><select id="document-type" name="type" required><option value="south_african_id">South African ID</option><option value="proof_of_registration">Proof of registration</option><option value="proof_of_residence">Proof of residence</option><option value="bank_statements">Three months of bank statements</option></select></div>
                   <label class="document-dropzone" for="document-file"><span class="document-drop-icon" aria-hidden="true">↑</span><span class="document-drop-copy"><strong id="document-file-label">Choose a file</strong><small>PDF, JPG or PNG · up to 10 MB</small></span><span class="document-browse">Browse</span><input id="document-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></label>
                   <small class="document-file-help">For bank statements, combine your latest three consecutive months into one file.</small>
-                  <label class="document-consent"><input type="checkbox" id="document-consent" required><span>I confirm this is my document and agree to store it in my Buddy account. I can remove it anytime.</span></label>
+                  <label class="document-consent"><input type="checkbox" id="document-consent" required><span>I confirm this is my document and agree to store it in my Buddy account. Submitted documents stay attached to the application while it is being reviewed.</span></label>
                   <button class="documents-apply-link" id="document-upload-button" type="submit" disabled>Upload securely <svg><use href="#i-arrow"/></svg></button>
                   <p class="document-upload-status" id="document-upload-status" role="status" aria-live="polite"></p>
                 </form>

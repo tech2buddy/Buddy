@@ -1,8 +1,35 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const projectRoot = process.cwd();
 const envFile = resolve(projectRoot, '.env.local');
+
+const browserScripts = (await readdir(resolve(projectRoot, 'dist'))).filter(file => file.endsWith('.js'));
+for (const file of browserScripts) {
+  const result = spawnSync(process.execPath, ['--check', resolve(projectRoot, 'dist', file)], { encoding: 'utf8' });
+  if (result.status !== 0) {
+    console.error(`JavaScript syntax check failed for dist/${file}.`);
+    if (result.stderr) process.stderr.write(result.stderr);
+    process.exit(result.status || 1);
+  }
+}
+
+// Legal disclosures: the production site must not go live with unfilled legal placeholders.
+const pagesWithPlaceholders = [];
+for (const file of (await readdir(resolve(projectRoot, 'dist'))).filter(name => name.endsWith('.html'))) {
+  const count = ((await readFile(resolve(projectRoot, 'dist', file), 'utf8')).match(/data-legal-placeholder/g) || []).length;
+  if (count) pagesWithPlaceholders.push(`dist/${file} (${count})`);
+}
+if (pagesWithPlaceholders.length) {
+  // Set BUDDY_REQUIRE_LEGAL=true in Vercel to block builds until the legal text is approved.
+  const blockBuild = process.env.BUDDY_REQUIRE_LEGAL === 'true';
+  console[blockBuild ? 'error' : 'warn'](`Unfilled legal placeholders: ${pagesWithPlaceholders.join(', ')}.`);
+  if (blockBuild) {
+    console.error('Build blocked: complete and approve the privacy policy, terms and footer disclosures first.');
+    process.exit(1);
+  }
+}
 
 try {
   const contents = await readFile(envFile, 'utf8');
@@ -54,4 +81,4 @@ await writeFile(
   'utf8'
 );
 
-console.log('Buddy Loans static site is ready in dist/.');
+console.log(`Buddy Loans static site is ready in dist/ (${browserScripts.length} JavaScript files checked).`);

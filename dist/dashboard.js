@@ -144,6 +144,7 @@ function renderApplicationProgress(application, documentCount, events = []) {
     approved: ['Approved', 'Your application is approved.', 'Review the written offer and repayment details below. If you accept, you’ll then complete debit-order authorization with the named provider.', 'Review your offer and authorize your debit order', 'Nothing is collected until you accept the offer and authorize it with the provider.', '', ''],
     declined: ['Unsuccessful', 'Your application was not approved.', 'Your application is closed. The latest message from Buddy is shown below, if available.', 'No action is required', 'You can contact Buddy if you need help understanding the outcome.', '', ''],
     disbursed: ['Funds sent', 'Your loan has been disbursed.', 'Buddy has recorded the disbursement. See the offer and repayment details below.', 'Keep an eye on your repayment date', 'Your written offer shows the agreed repayment date and amount.', '', ''],
+    repaid: ['Repaid', 'Your loan is repaid.', 'Your repayment was received and this loan is closed. Thank you.', 'Nothing to do', 'You can start a new application whenever you need one.', '', ''],
     cancelled: ['Closed', 'This application is closed.', 'This application is no longer active. Its account history remains available below.', 'No action is required', 'Contact Buddy if you need help with this application.', '', '']
   };
   const state = application ? application.status : 'none';
@@ -160,7 +161,7 @@ function renderApplicationProgress(application, documentCount, events = []) {
   action.dataset.stepGo = actionTarget === 'application' ? '2' : '1';
   action.innerHTML = `${current[6] || 'View details'} <svg><use href="#i-arrow"/></svg>`;
   const mark = document.querySelector('#progress-state-mark');
-  mark.textContent = state === 'action_required' ? '!' : state === 'approved' || state === 'disbursed' ? '✓' : state === 'declined' || state === 'cancelled' ? '–' : '•';
+  mark.textContent = state === 'action_required' ? '!' : state === 'approved' || state === 'disbursed' || state === 'repaid' ? '✓' : state === 'declined' || state === 'cancelled' ? '–' : '•';
   mark.dataset.state = state;
   const amount = document.querySelector('#progress-amount');
   amount.textContent = application ? formatRand(application.requested_amount) : '—';
@@ -174,10 +175,10 @@ function renderApplicationProgress(application, documentCount, events = []) {
     ['Documents received', documentCount === null ? 'Document status unavailable' : `${documentCount} of 4 document types received`],
     ['Buddy review', state === 'under_review' ? 'Your application is being reviewed' : state === 'submitted' ? 'Waiting for review' : 'Document and affordability review'],
     ['Decision and offer', state === 'approved' ? 'Application approved' : state === 'declined' ? 'Application unsuccessful' : 'Decision will appear here'],
-    ['Debit-order authorization', activeOffer?.mandate_status === 'verified' ? 'Provider confirmation verified' : activeOffer?.offer_status === 'offered' ? 'Review your offer and authorize with the provider' : 'Only after you accept an offer'],
-    ['Disbursement', state === 'disbursed' ? 'Funds sent' : 'After required checks are complete']
+    ['DebiCheck debit order', activeOffer?.debit_mandate?.status === 'approved' ? 'Approved by your bank' : activeOffer?.debit_mandate?.status === 'requested' ? 'Approve the request in your banking app' : activeOffer?.offer_status === 'accepted' ? 'Set up your debit order from your offer' : 'Only after you accept an offer'],
+    ['Disbursement', state === 'repaid' ? 'Funds sent · loan repaid' : state === 'disbursed' ? 'Funds sent' : 'After your bank approves the debit order']
   ];
-  const currentIndex = state === 'draft' || state === 'none' ? 0 : state === 'submitted' ? 2 : state === 'under_review' || state === 'action_required' ? 2 : state === 'approved' ? (activeOffer?.mandate_status === 'verified' ? 5 : 4) : state === 'disbursed' ? 5 : 3;
+  const currentIndex = state === 'draft' || state === 'none' ? 0 : state === 'submitted' ? 2 : state === 'under_review' || state === 'action_required' ? 2 : state === 'approved' ? (activeOffer?.debit_mandate?.status === 'approved' ? 5 : 4) : state === 'disbursed' || state === 'repaid' ? 6 : 3;
   const list = document.querySelector('#progress-timeline');
   list.replaceChildren(...steps.map(([titleText, detail], index) => {
     const item = document.createElement('li');
@@ -199,7 +200,7 @@ function renderApplicationProgress(application, documentCount, events = []) {
   if (latest?.created_at) { updateDate.dateTime = latest.created_at; updateDate.textContent = displayActivityDate(latest.created_at); }
 }
 function updateApplicationSummary(application, documentCount = null) {
-  const statusLabels = { draft: 'In progress', submitted: 'Submitted · awaiting review', under_review: 'In review', action_required: 'Update requested', approved: 'Approved · mandate next', disbursed: 'Funds sent', declined: 'Unsuccessful', cancelled: 'Cancelled' };
+  const statusLabels = { draft: 'In progress', submitted: 'Submitted · awaiting review', under_review: 'In review', action_required: 'Update requested', approved: 'Approved · debit order next', disbursed: 'Funds sent', repaid: 'Repaid', declined: 'Unsuccessful', cancelled: 'Cancelled' };
   const status = application ? (statusLabels[application.status] || 'In progress') : 'Not started';
   const hint = application?.status === 'draft'
     ? `Amount ${application.requested_amount ? `R${application.requested_amount} · ` : ''}${Number(application.current_step) >= 3 ? 'documents next' : 'ready to continue'} · saved ${displayActivityDate(application.updated_at)}`
@@ -215,6 +216,7 @@ function updateApplicationSummary(application, documentCount = null) {
     approved: 'Buddy will share your final offer and debit-order mandate for you to review and accept separately. Nothing is collected until you authorise it.',
     declined: 'Your application was unsuccessful. We’ll show any update here; contact Buddy if you need help.',
     disbursed: 'Your loan has been disbursed. Your application progress page shows the latest repayment and loan updates.',
+    repaid: 'Your loan is repaid and closed. Thank you.',
     cancelled: 'This application is closed. You can contact Buddy if you need help.'
   };
   set('#activity-application-title', application ? `Application ${status.toLowerCase()}` : 'No application in progress');
@@ -223,7 +225,7 @@ function updateApplicationSummary(application, documentCount = null) {
   set('#activity-application-amount', application ? `R${application.requested_amount}` : 'Not selected');
   set('#activity-document-count', documentCount === null ? (activeSession ? 'Unable to load uploads' : 'Sign in to view your uploads') : `${documentCount} document${documentCount === 1 ? '' : 's'} uploaded`);
   const hasDraft = application?.status === 'draft';
-  const awaitingUpdate = application && ['submitted', 'under_review', 'approved', 'declined', 'disbursed', 'cancelled'].includes(application.status);
+  const awaitingUpdate = application && ['submitted', 'under_review', 'approved', 'declined', 'disbursed', 'repaid', 'cancelled'].includes(application.status);
   const needsStudentUpdate = application?.status === 'action_required';
   const nextStep = hasDraft ? Number(application.current_step) : 2;
   const nextDestination = nextStep >= 3 ? 'prepare' : 'application';
@@ -252,7 +254,7 @@ function renderApplicationJourney(application = activeApplication) {
   const profileFields = ['first_name', 'last_name', 'hometown', 'home_address', 'phone', 'personal_email', 'next_of_kin_name', 'next_of_kin_phone', 'referral_source'];
   const profileReady = Boolean(activeProfile?.profile_consent_at && profileFields.every(key => String(activeProfile[key] || '').trim()));
   const docsReady = requiredDocumentTypes.every(type => uploadedDocumentTypes.has(type));
-  const sent = Boolean(application && ['submitted', 'under_review', 'approved', 'declined', 'disbursed', 'cancelled'].includes(application.status));
+  const sent = Boolean(application && ['submitted', 'under_review', 'approved', 'declined', 'disbursed', 'repaid', 'cancelled'].includes(application.status));
   const status = application?.status || '';
   let titleText = 'A clear next step.';
   let descriptionText = 'Your progress is saved here, so you can continue whenever you’re ready.';
@@ -266,7 +268,7 @@ function renderApplicationJourney(application = activeApplication) {
     { id: 'amount', title: 'Choose your amount', detail: application ? `R${application.requested_amount} requested` : 'Choose from R100 to R700', done: Boolean(application), current: profileReady && !application },
     { id: 'documents', title: 'Upload your documents', detail: application ? `${uploadedDocumentTypes.size} of 4 required types uploaded` : 'ID, registration, residence and bank statements', done: sent || docsReady, current: Boolean(application && !sent && !docsReady) },
     { id: 'review', title: 'Check and submit', detail: 'Confirm your details, bursary and repayment estimate', done: sent, current: Boolean(application && !sent && docsReady && profileReady) },
-    { id: 'decision', title: 'Buddy review and next steps', detail: 'Review, affordability assessment and any offer update', done: ['declined', 'cancelled', 'disbursed'].includes(status), current: sent && ['submitted', 'under_review', 'action_required', 'approved'].includes(status) }
+    { id: 'decision', title: 'Buddy review and next steps', detail: 'Review, affordability assessment and any offer update', done: ['declined', 'cancelled', 'disbursed', 'repaid'].includes(status), current: sent && ['submitted', 'under_review', 'action_required', 'approved'].includes(status) }
   ];
   if (!activeSession) {
     rows[0].detail = 'Sign in, then add your personal details';
@@ -304,6 +306,12 @@ function renderApplicationJourney(application = activeApplication) {
     titleText = 'This application is closed.';
     descriptionText = 'Your application history and latest status remain available on its progress page.';
     statusText = 'Closed';
+  } else if (status === 'repaid') {
+    rows[4].title = 'Loan repaid';
+    rows[4].detail = 'Your repayment was received';
+    titleText = 'Your loan is repaid.';
+    descriptionText = 'This loan is closed. You can start a new application whenever you need one.';
+    statusText = 'Repaid';
   } else if (status === 'disbursed') {
     rows[4].title = 'Loan disbursed';
     rows[4].detail = 'Follow loan and repayment updates on your application page';
@@ -332,7 +340,7 @@ function renderApplicationJourney(application = activeApplication) {
   button.dataset.journeyAction = action;
   button.firstChild.textContent = `${actionText} `;
   const completeCount = rows.filter(row => row.done).length;
-  const progressValue = sent ? (status === 'disbursed' || status === 'declined' || status === 'cancelled' ? 5 : 4) : completeCount;
+  const progressValue = sent ? (['disbursed', 'repaid', 'declined', 'cancelled'].includes(status) ? 5 : 4) : completeCount;
   meter.setAttribute('aria-valuenow', String(progressValue));
   document.querySelector('#journey-meter-fill').style.width = `${progressValue * 20}%`;
   statusPill.className = `journey-status${status === 'action_required' ? ' is-action' : sent && status !== 'action_required' ? ' is-live' : ''}`;
@@ -362,6 +370,18 @@ function renderApplicationJourney(application = activeApplication) {
     copy.append(name, detail); task.append(number, copy, state, arrow); item.append(task); return item;
   }));
 }
+const DEBIT_BANKS = [['capitec', 'Capitec'], ['fnb', 'FNB'], ['absa', 'Absa'], ['standard_bank', 'Standard Bank'], ['nedbank', 'Nedbank'], ['tymebank', 'TymeBank'], ['african_bank', 'African Bank'], ['discovery_bank', 'Discovery Bank']];
+const formatRandCents = cents => `R${(Number(cents) / 100).toLocaleString('en-ZA')}`;
+const formatLongDate = value => { const date = new Date(`${value}T12:00:00`); return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' }).format(date) : value; };
+function offerStage(offer) {
+  const mandate = offer.debit_mandate;
+  const latestCollection = (offer.collections || [])[0];
+  if (latestCollection?.status === 'collected') return 'repaid';
+  if (offer.payment_reference) return 'disbursed';
+  if (offer.offer_status !== 'accepted') return offer.offer_status;
+  if (!mandate || ['declined', 'expired', 'cancelled'].includes(mandate.status)) return 'needs_debit_order';
+  return mandate.status === 'approved' ? 'debit_order_approved' : 'awaiting_bank';
+}
 function renderBuddyOffer(offer, error = null) {
   const card = document.querySelector('#buddy-offer-card');
   if (!card) return;
@@ -373,24 +393,35 @@ function renderBuddyOffer(offer, error = null) {
     card.append(Object.assign(document.createElement('span'), { className: 'section-kicker', textContent: 'YOUR WRITTEN OFFER' }), Object.assign(document.createElement('h2'), { textContent: 'Offer details unavailable' }), Object.assign(document.createElement('p'), { className: 'buddy-offer-copy', textContent: 'We could not load the latest offer. Refresh Activity or contact Buddy for help.' }));
     return;
   }
-  const statusText = offer.payment_reference ? 'Funds sent' : {
-    offered: 'Your decision needed', accepted: 'Offer accepted', declined: 'Offer declined', withdrawn: 'Offer withdrawn'
-  }[offer.offer_status] || 'Offer update';
+  const stage = offerStage(offer);
+  const mandate = offer.debit_mandate;
+  const stageText = {
+    offered: ['Your decision needed', 'Offer ready', 'offered'],
+    declined: ['Offer declined', 'Closed', 'closed'],
+    withdrawn: ['Offer withdrawn', 'Closed', 'closed'],
+    needs_debit_order: ['Set up your debit order', 'Debit order next', 'awaiting_student'],
+    awaiting_bank: ['Approve in your banking app', 'Waiting for your bank', 'proof_received'],
+    debit_order_approved: ['Debit order approved', 'Approved by your bank', 'verified'],
+    disbursed: ['Funds sent', 'Disbursed', 'verified'],
+    repaid: ['Loan repaid', 'Repaid', 'verified']
+  }[stage] || ['Offer update', 'Offer', 'offered'];
   const heading = document.createElement('div'); heading.className = 'buddy-offer-heading';
-  const copy = document.createElement('div'); copy.append(Object.assign(document.createElement('span'), { className: 'section-kicker', textContent: 'YOUR WRITTEN OFFER' }), Object.assign(document.createElement('h2'), { textContent: statusText }));
-  const badge = Object.assign(document.createElement('span'), { className: `buddy-offer-status is-${offer.payment_reference ? 'verified' : offer.offer_status === 'declined' || offer.offer_status === 'withdrawn' ? 'closed' : offer.mandate_status}`, textContent: offer.payment_reference ? 'Disbursed' : offer.offer_status === 'declined' || offer.offer_status === 'withdrawn' ? 'Closed' : ({ awaiting_student: offer.offer_status === 'offered' ? 'Offer ready' : 'Mandate next', proof_received: 'Checking authorization', verified: 'Authorization verified', rejected: 'Action needed' })[offer.mandate_status] || 'Offer ready' });
+  const copy = document.createElement('div'); copy.append(Object.assign(document.createElement('span'), { className: 'section-kicker', textContent: 'YOUR WRITTEN OFFER' }), Object.assign(document.createElement('h2'), { textContent: stageText[0] }));
+  const badge = Object.assign(document.createElement('span'), { className: `buddy-offer-status is-${stageText[2]}`, textContent: stageText[1] });
   heading.append(copy, badge); card.append(heading);
-  if (error) { card.append(Object.assign(document.createElement('p'), { className: 'buddy-offer-copy', textContent: 'We could not load the latest offer details. Refresh Activity to try again.' })); return; }
   const description = document.createElement('p'); description.className = 'buddy-offer-copy';
-  description.textContent = offer.offer_status === 'offered'
-    ? 'Review the full cost and repayment date. Accepting the offer is separate from authorizing the debit order with your provider.'
-    : offer.offer_status === 'declined' ? 'You declined this written offer. Contact Buddy if you need help or want to discuss your application.'
-      : offer.offer_status === 'withdrawn' ? 'This offer is no longer available. Contact Buddy if you need help.'
-    : offer.mandate_status === 'proof_received' ? 'Your provider confirmation was received. Buddy will verify it before recording any disbursement.'
-    : offer.payment_reference ? `Buddy recorded this disbursement. Payment reference: ${offer.payment_reference}. Your repayment date and amount are shown above.`
-      : offer.mandate_status === 'verified' ? 'Your provider confirmation is verified. Buddy will arrange the next step and update you here.'
-        : offer.mandate_status === 'rejected' ? `Buddy needs you to check the authorization reference${offer.mandate_review_note ? `: ${offer.mandate_review_note}` : '.'}`
-          : 'Complete authorization with the named provider. Buddy will verify the confirmation before recording any disbursement.';
+  description.textContent = {
+    offered: 'Review the full cost and repayment date. If you accept, you will approve a DebiCheck debit order with your own bank.',
+    declined: 'You declined this written offer. Contact Buddy if you need help or want to discuss your application.',
+    withdrawn: 'This offer is no longer available. Contact Buddy if you need help.',
+    needs_debit_order: mandate?.status === 'declined' ? 'Your bank reports the last request was declined. You can try again below.'
+      : mandate?.status === 'expired' ? 'The last approval request timed out. You can send a new one below.'
+        : 'Add the bank account your repayment will come from. Buddy checks with your bank that it is in your own name and ID number, then your bank asks you to approve the debit order.',
+    awaiting_bank: `Your bank has sent a DebiCheck approval request for ${mandate ? formatRandCents(mandate.amount_cents) : 'your repayment'}. Open your banking app or USSD to approve it. This page updates by itself.`,
+    debit_order_approved: 'Your bank confirmed the debit order. Buddy will send your funds to the same account and update you here.',
+    disbursed: 'Your funds were sent to the account on your debit order. Your repayment will be collected on the date below.',
+    repaid: 'Thank you. Your repayment was received and this loan is closed.'
+  }[stage] || '';
   card.append(description);
   const rows = [
     ['Amount to you', offer.principal_amount], ['Interest', offer.interest_amount], ['Initiation fee', offer.initiation_fee],
@@ -398,11 +429,20 @@ function renderBuddyOffer(offer, error = null) {
   ];
   const breakdown = document.createElement('dl'); breakdown.className = 'buddy-offer-breakdown';
   rows.forEach(([label, amount], index) => { const line = document.createElement('div'); line.className = index === rows.length - 1 ? 'is-total' : ''; line.append(Object.assign(document.createElement('dt'), { textContent: label }), Object.assign(document.createElement('dd'), { textContent: `R${Number(amount).toLocaleString('en-ZA')}` })); breakdown.append(line); });
-  const date = new Date(`${offer.repayment_date}T12:00:00`);
-  const repay = document.createElement('p'); repay.className = 'buddy-offer-date'; repay.textContent = `One repayment on ${Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' }).format(date) : offer.repayment_date}.`;
+  const repay = document.createElement('p'); repay.className = 'buddy-offer-date'; repay.textContent = `One repayment on ${formatLongDate(offer.repayment_date)}.`;
   card.append(breakdown, repay);
-  if (offer.payment_reference) { const payment = document.createElement('p'); payment.className = 'buddy-offer-provider'; payment.textContent = `Payment reference: ${offer.payment_reference}`; card.append(payment); }
-  if (offer.offer_status === 'offered') {
+  if (mandate && ['awaiting_bank', 'debit_order_approved', 'disbursed', 'repaid'].includes(stage)) {
+    const account = document.createElement('p'); account.className = 'buddy-offer-provider';
+    account.textContent = `DebiCheck debit order · ${mandate.account_bank} account ending ${mandate.account_last4} · ${formatRandCents(mandate.amount_cents)} on ${formatLongDate(mandate.collection_date)}`;
+    card.append(account);
+  }
+  const latestCollection = (offer.collections || [])[0];
+  if (latestCollection && stage !== 'repaid') {
+    const collection = document.createElement('p'); collection.className = 'buddy-offer-provider';
+    collection.textContent = ({ submitted: 'Repayment scheduled with your bank.', tracking: 'Your bank will collect the repayment as soon as funds arrive.', failed: 'The repayment could not be collected. Buddy will contact you.', disputed: 'This repayment was disputed with your bank. Buddy will contact you.', reversed: 'This repayment was reversed by your bank. Buddy will contact you.' })[latestCollection.status] || '';
+    if (collection.textContent) card.append(collection);
+  }
+  if (stage === 'offered') {
     const consent = document.createElement('label'); consent.className = 'buddy-offer-consent';
     const check = document.createElement('input'); check.type = 'checkbox';
     consent.append(check, Object.assign(document.createElement('span'), { textContent: `I have reviewed the written offer and accept the total repayment of R${Number(offer.total_repayment).toLocaleString('en-ZA')} on the date shown above.` }));
@@ -411,19 +451,45 @@ function renderBuddyOffer(offer, error = null) {
     const decide = async accepted => { accept.disabled = decline.disabled = true; const result = await window.BuddyAuth.decideOffer(offer.id, accepted); if (result.error) { description.textContent = 'We could not save your decision. Refresh and try again.'; accept.disabled = false; decline.disabled = false; return; } await loadAccountWorkspace(); };
     accept.addEventListener('click', () => decide(true)); decline.addEventListener('click', () => { if (window.confirm('Decline this written offer?')) decide(false); });
     const actions = document.createElement('div'); actions.className = 'buddy-offer-actions'; actions.append(accept, decline); card.append(consent, actions);
-  } else if (offer.offer_status === 'accepted' && ['awaiting_student', 'rejected'].includes(offer.mandate_status)) {
-    const provider = document.createElement('p'); provider.className = 'buddy-offer-provider'; provider.textContent = `Authorization provider: ${offer.mandate_provider} · Request reference ${offer.mandate_request_reference}`; card.append(provider);
-    const linkUrl = (() => { try { const url = new URL(offer.mandate_authorization_url); return url.protocol === 'https:' ? url.toString() : ''; } catch { return ''; } })();
-    if (linkUrl) { const link = document.createElement('a'); link.className = 'buddy-offer-primary buddy-offer-link'; link.href = linkUrl; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Continue to secure authorization ↗'; card.append(link); }
-    const form = document.createElement('form'); form.className = 'buddy-offer-proof-form';
-    const label = document.createElement('label'); label.textContent = 'Provider confirmation reference';
-    const input = document.createElement('input'); input.type = 'text'; input.autocomplete = 'off'; input.maxLength = 120; input.required = true; input.placeholder = 'Enter the reference from your bank or provider';
-    const note = document.createElement('small'); note.textContent = 'Enter only the authorization reference. Do not enter your bank account number or password.';
-    const submit = Object.assign(document.createElement('button'), { className: 'buddy-offer-secondary', type: 'submit', textContent: 'Send for verification' });
-    label.append(input, note); form.append(label, submit); form.addEventListener('submit', async event => { event.preventDefault(); submit.disabled = true; const result = await window.BuddyAuth.submitMandateReference(offer.id, input.value.trim()); if (result.error) { note.textContent = 'We could not save that reference. Check it and try again.'; submit.disabled = false; return; } await loadAccountWorkspace(); }); card.append(form);
-  } else if (offer.offer_status === 'accepted' && offer.mandate_status === 'proof_received') {
-    const provider = document.createElement('p'); provider.className = 'buddy-offer-provider'; provider.textContent = `Provider confirmation: ${offer.student_authorization_reference || 'Received'}`; card.append(provider);
+  } else if (stage === 'needs_debit_order') {
+    card.append(buildDebitOrderForm(offer));
   }
+}
+function buildDebitOrderForm(offer) {
+  const form = document.createElement('form'); form.className = 'buddy-offer-proof-form buddy-debit-form'; form.noValidate = true;
+  const field = (labelText, control, hint) => { const label = document.createElement('label'); label.append(document.createTextNode(labelText), control); if (hint) label.append(Object.assign(document.createElement('small'), { textContent: hint })); return label; };
+  const bank = document.createElement('select'); bank.required = true;
+  bank.append(Object.assign(document.createElement('option'), { value: '', textContent: 'Choose your bank' }));
+  DEBIT_BANKS.forEach(([value, label]) => bank.append(Object.assign(document.createElement('option'), { value, textContent: label })));
+  const type = document.createElement('select'); type.required = true;
+  [['', 'Choose account type'], ['savings', 'Savings'], ['cheque', 'Cheque / current'], ['transmission', 'Transmission']].forEach(([value, label]) => type.append(Object.assign(document.createElement('option'), { value, textContent: label })));
+  const account = Object.assign(document.createElement('input'), { type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 20, required: true, placeholder: 'Account number' });
+  const id = Object.assign(document.createElement('input'), { type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 13, required: true, placeholder: '13-digit SA ID number' });
+  const consent = document.createElement('label'); consent.className = 'buddy-offer-consent';
+  const agree = document.createElement('input'); agree.type = 'checkbox';
+  consent.append(agree, Object.assign(document.createElement('span'), { textContent: `I authorise one DebiCheck debit order of R${Number(offer.total_repayment).toLocaleString('en-ZA')} on ${formatLongDate(offer.repayment_date)} from this account, which is in my own name. My bank may retry for up to 10 days if funds are not yet available.` }));
+  const status = Object.assign(document.createElement('p'), { className: 'buddy-debit-status' }); status.setAttribute('role', 'status');
+  const submit = Object.assign(document.createElement('button'), { className: 'buddy-offer-primary', type: 'submit', textContent: 'Send approval request to my bank' }); submit.disabled = true;
+  agree.addEventListener('change', () => { submit.disabled = !agree.checked; });
+  form.append(
+    field('Bank', bank), field('Account type', type),
+    field('Account number', account, 'The account must be in your own name. Funds are paid into this same account.'),
+    field('South African ID number', id, 'Used only to confirm with your bank that the account is yours. It is not stored.'),
+    consent, submit, status
+  );
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const details = { offer_id: offer.id, bank: bank.value, account_type: type.value, account_number: account.value.replace(/[\s-]/g, ''), id_number: id.value.replace(/\s/g, '') };
+    if (!details.bank || !details.account_type) { status.textContent = 'Choose your bank and account type.'; return; }
+    if (!/^\d{6,16}$/.test(details.account_number)) { status.textContent = 'Enter your account number using digits only.'; return; }
+    if (!/^\d{13}$/.test(details.id_number)) { status.textContent = 'Enter your 13-digit South African ID number.'; return; }
+    submit.disabled = true; status.textContent = 'Checking your account with your bank…';
+    const result = await window.BuddyAuth.startDebitOrder(details);
+    if (result.error) { status.textContent = result.error.message; submit.disabled = !agree.checked; return; }
+    account.value = ''; id.value = '';
+    await loadAccountWorkspace();
+  });
+  return form;
 }
 async function loadAccountWorkspace() {
   const request = ++accountWorkspaceRequest;
@@ -462,7 +528,7 @@ async function loadAccountWorkspace() {
   if (activeApplication && window.BuddyAuth?.getCurrentOffer) {
     const offerResult = await window.BuddyAuth.getCurrentOffer(activeApplication.id);
     if (request !== accountWorkspaceRequest) return;
-    const offerFeatureActive = ['approved', 'disbursed'].includes(activeApplication.status);
+    const offerFeatureActive = ['approved', 'disbursed', 'repaid'].includes(activeApplication.status);
     renderBuddyOffer(offerResult.error ? null : offerResult.data, offerResult.error && offerFeatureActive ? offerResult.error : null);
   } else renderBuddyOffer(null);
   renderApplicationReview();
@@ -596,6 +662,7 @@ function updateDocumentWorkflowVisibility() {
       approved: ['Application approved', 'Buddy will share your offer and debit-order mandate for you to review.'],
       declined: ['Application unsuccessful', 'Your application is closed. Contact Buddy if you need help.'],
       disbursed: ['Funds sent', 'Your loan and repayment updates appear on the application progress page.'],
+      repaid: ['Loan repaid', 'Your repayment was received and this loan is closed.'],
       cancelled: ['Application closed', 'Contact Buddy if you need help with this application.']
     }[activeApplication?.status] || ['Application update', 'Check your application progress page for the latest update.'];
     const title = document.querySelector('#documents-locked-title');
@@ -721,13 +788,21 @@ async function loadStudentDocuments() {
         catch { documentStatus.textContent = 'We couldn’t open that file. Refresh and try again.'; }
         finally { download.disabled = false; }
       });
-      const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove'; remove.addEventListener('click', async () => {
-        if (!window.confirm(`Remove your ${documentLabels[type].toLowerCase()} from secure uploads?`)) return;
-        remove.disabled = true;
-        try { const result = await window.BuddyAuth.deleteDocument(`${activeSession.user.id}/${file.name}`); if (result.error) throw result.error; documentStatus.textContent = 'Document removed.'; await loadStudentDocuments(); await loadAccountWorkspace(); }
-        catch { remove.disabled = false; documentStatus.textContent = 'We couldn’t remove that file. Please try again.'; }
-      });
-      actions.append(download, remove); row.append(description, actions); documentList.append(row);
+      actions.append(download);
+      const canRemoveDocument = !file.review?.application_id
+        || (file.review.application_id === activeApplication?.id && ['draft', 'action_required'].includes(activeApplication?.status));
+      if (canRemoveDocument) {
+        const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove'; remove.addEventListener('click', async () => {
+          if (!window.confirm(`Remove your ${documentLabels[type].toLowerCase()} from secure uploads?`)) return;
+          remove.disabled = true;
+          try { const result = await window.BuddyAuth.deleteDocument(`${activeSession.user.id}/${file.name}`); if (result.error) throw result.error; documentStatus.textContent = 'Document removed.'; await loadStudentDocuments(); await loadAccountWorkspace(); }
+          catch { remove.disabled = false; documentStatus.textContent = 'We couldn’t remove that file. Please try again.'; }
+        });
+        actions.append(remove);
+      } else {
+        const locked = document.createElement('small'); locked.className = 'document-upload-locked'; locked.textContent = 'Attached to submitted application'; actions.append(locked);
+      }
+      row.append(description, actions); documentList.append(row);
     }
   } catch (error) {
     uploadedDocumentTypes = new Set();
@@ -1047,7 +1122,7 @@ document.querySelectorAll('[data-view-link]').forEach(link => link.addEventListe
       navigate('prepare');
       return;
     }
-    const waitingOnBuddy = activeApplication && ['submitted', 'under_review', 'action_required', 'approved', 'declined', 'disbursed', 'cancelled'].includes(activeApplication.status);
+    const waitingOnBuddy = activeApplication && ['submitted', 'under_review', 'action_required', 'approved', 'declined', 'disbursed', 'repaid', 'cancelled'].includes(activeApplication.status);
     if (waitingOnBuddy) {
       navigate('application-progress');
       return;
@@ -1169,7 +1244,7 @@ function updateAmount() {
   const amount = Number(amountRange.value);
   amountOutput.value = String(amount);
   updateEstimate(amount);
-  reviewAmount.textContent = `R${amount}`;
+  if (reviewAmount) reviewAmount.textContent = `R${amount}`;
   sessionStorage.setItem(amountStorageKey, String(amount));
   const percentage = ((amount - Number(amountRange.min)) / (Number(amountRange.max) - Number(amountRange.min))) * 100;
   amountRange.style.setProperty('--range-fill', `${percentage}%`);

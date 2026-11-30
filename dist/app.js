@@ -58,7 +58,7 @@ if ('IntersectionObserver' in window) {
     updateDock();
   }, { threshold: 0 });
   dockObserver.observe(document.querySelector('.hero'));
-  dockObserver.observe(document.querySelector('.closing'));
+  dockObserver.observe(document.querySelector('.cta'));
   const artObserver = new IntersectionObserver(entries => entries.forEach(entry => document.querySelector('.hero-art').classList.toggle('art-out-of-view', !entry.isIntersecting)));
   artObserver.observe(document.querySelector('.hero-art'));
 }

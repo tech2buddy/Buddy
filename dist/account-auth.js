@@ -100,14 +100,40 @@
         targetId = current.data?.id;
       }
       if (!targetId) return { data: null, error: null };
-      return client.from('buddy_application_offers').select('id,application_id,principal_amount,interest_amount,initiation_fee,service_fee,total_repayment,repayment_date,offer_status,mandate_provider,mandate_request_reference,mandate_authorization_url,mandate_status,student_authorization_reference,mandate_review_note,payment_reference,created_at')
+      const offerResult = await client.from('buddy_application_offers').select('id,application_id,principal_amount,interest_amount,initiation_fee,service_fee,total_repayment,repayment_date,offer_status,payment_reference,created_at')
         .eq('application_id', targetId).maybeSingle();
+      if (offerResult.error || !offerResult.data) return offerResult;
+      const [mandateResult, collectionResult] = await Promise.all([
+        client.from('debit_mandates').select('id,provider,status,status_detail,account_bank,account_last4,amount_cents,collection_date,tracking_days,approved_at,created_at')
+          .eq('offer_id', offerResult.data.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+        client.from('loan_collections').select('id,status,amount_cents,status_detail,updated_at')
+          .eq('application_id', targetId).order('updated_at', { ascending: false }).limit(5)
+      ]);
+      return {
+        data: { ...offerResult.data, debit_mandate: mandateResult.data || null, collections: collectionResult.data || [] },
+        error: null
+      };
     },
     async decideOffer(offerId, accept) {
       return client.rpc('student_accept_buddy_offer', { p_offer_id: offerId, p_accept: Boolean(accept) });
     },
-    async submitMandateReference(offerId, reference) {
-      return client.rpc('student_submit_mandate_reference', { p_offer_id: offerId, p_reference: reference });
+    // Sends bank details straight to Buddy's server, which checks the account holder with the
+    // payment provider and asks the bank for a DebiCheck approval. Nothing here marks it approved.
+    async startDebitOrder(details) {
+      const { data: { session }, error: sessionError } = await client.auth.getSession();
+      if (sessionError || !session) return { data: null, error: sessionError || new Error('Sign in required') };
+      try {
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/mandate-start`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify(details)
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) return { data: null, error: new Error(body.error || 'We could not set up the debit order.') };
+        return { data: body, error: null };
+      } catch {
+        return { data: null, error: new Error('We could not reach Buddy. Check your connection and try again.') };
+      }
     },
     async saveDraftApplication(applicationId, requestedAmount, currentStep) {
       const { data: { user }, error: authError } = await client.auth.getUser();
@@ -158,6 +184,12 @@
         }, onUpdate)
         .on('postgres_changes', {
           event: '*', schema: 'public', table: 'buddy_application_offers', filter: `user_id=eq.${user.id}`
+        }, onUpdate)
+        .on('postgres_changes', {
+          event: '*', schema: 'public', table: 'debit_mandates', filter: `user_id=eq.${user.id}`
+        }, onUpdate)
+        .on('postgres_changes', {
+          event: '*', schema: 'public', table: 'loan_collections', filter: `user_id=eq.${user.id}`
         }, onUpdate)
         .subscribe();
       return { data: { unsubscribe: () => client.removeChannel(channel) }, error: null };
@@ -420,10 +452,12 @@
     document.querySelector('.account-options').hidden = mode === 'recover' || mode === 'reset';
     signupTab.setAttribute('aria-selected', String(signup));
     loginTab.setAttribute('aria-selected', String(login));
-    document.querySelector('#account-dialog h2').innerHTML = mode === 'recover'
+    const dialogHeading = document.querySelector('#account-dialog h2');
+    if (dialogHeading) dialogHeading.innerHTML = mode === 'recover'
       ? 'Reset your<br><span>password.</span>'
       : mode === 'reset' ? 'Choose a new<br><span>password.</span>' : 'Your student<br><span>account.</span>';
-    document.querySelector('#account-dialog .account-lead').textContent = mode === 'recover'
+    const dialogLead = document.querySelector('#account-dialog .account-lead');
+    if (dialogLead) dialogLead.textContent = mode === 'recover'
       ? 'We’ll email you a secure link to reset your password.'
       : mode === 'reset' ? 'Choose a new password for your Buddy account.'
         : 'Sign up with your SPU email or sign in to continue.';
